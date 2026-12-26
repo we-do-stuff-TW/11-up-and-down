@@ -92,11 +92,17 @@ body:has(.res:not([hidden])) .talk{justify-content:flex-start}
   /* 「開始」黏在離底 128 的地方：淡出那一段停在它底下，不蓋到鈕 */
   .ch-bar{height:calc(128px + var(--sab))}
 }
-/* 瀏覽器有網址列的手機比較矮：左上角剛好是三家的名牌，字幕搬到右下角、自己名牌的右邊（那裡是空的） */
-@media (max-width:760px) and (max-height:790px){
-  .talk{top:auto;bottom:calc(14px + var(--sab));left:auto;right:calc(14px + var(--sar));width:calc(100vw - 158px)}
+/* 直拿、但沒有全螢幕那麼長（瀏覽器有網址列）：左上角剛好是三家的名牌，字幕搬到右下角、自己名牌的右邊。
+   看長寬比不看高度；橫拿的小手機寬度也不到 760，要排除，不然整條壓在手牌上。寬度照名牌最寬（三分之一）算 */
+@media (max-width:760px) and (min-height:521px) and (min-aspect-ratio:12/25) and (max-aspect-ratio:1/1){
+  .talk{top:auto;bottom:14px;left:auto;right:calc(14px + var(--sar));width:calc((200vw + 28px)/3 - 34px)}
   body:has(#wait:not([hidden])) .talk .lines{display:none}
   body:has(.res:not([hidden])) .talk{justify-content:flex-end}
+}
+/* 房主的「開始」黏在規則上面：聊天列本來就有的底往上延伸，按鈕疊在它上面，兩旁不露出半個字 */
+@media (max-width:760px){
+  .room:has(#rmFoot .rm-go) .ch-bar{height:calc(204px + var(--sab));background:linear-gradient(to top,var(--ch-ground) calc(188px + var(--sab)),transparent)}
+  .room.has-chat #rmFoot:has(.rm-go){z-index:5}
 }
 /* 手機橫拿：桌子的左緣大約在四分之一寬，鈕停在它外面，不壓在左手邊那家的牌上 */
 @media (max-height:520px){.talk{--l:max(12px,var(--sal));top:calc(50px + var(--sat));left:var(--l);width:calc(26vw - var(--l))}}
