@@ -388,8 +388,9 @@ const L = createLobby({NET, sb, sfx:SND.sfx, act:{solo:toSolo, rules:openRules, 
 NET.on("room", () => {
   if(!ON || !NET.room) return; const lobby = NET.room.phase === "lobby";
   if(at === "room" && !lobby) return toTable(true);
-  /* 有人按了「再打一場」：正在看結果的人不搶走畫面，等他自己按 */
-  if(at === "table" && lobby && $("res").hidden) return toRoom();
+  /* 有人按了「再打一場」：正在看整場結果的人不搶走畫面，等他自己按。
+     停在「某一局」結算的人（手機放下、醒來時大家已經打完了）要帶回去：他那顆「下一局」按了也沒有下一局，他要是房主，全桌都開不了 */
+  if(at === "table" && lobby && ($("res").hidden || !(M && M.over))) return toRoom();
   if(at === "table") paintSeats();
 });
 /* 有人斷線不會有推播：名牌自己每兩秒看一次 */

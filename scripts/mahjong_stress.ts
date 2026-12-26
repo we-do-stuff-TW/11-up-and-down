@@ -169,7 +169,8 @@ class Player {
   /** 關掉。soft＝照規矩 close()，之後要查計時器與訂閱是不是歸零；不然就是整個分頁被關掉 */
   shut(soft: boolean) {
     if (!this.alive) return; this.alive = false; this.ask = null; const { dev, t } = this, w = t.w; t.rebuilds(this);
-    if (!soft || dev.frozen) { for (const c of [...w.hub.chans]) if (c.dev === dev) w.hub.drop(c); w.maker.put(dev); return; }
+    /* 還在坐進去的時候就關（net.js 會在關掉之後才訂閱，漏兩條）：網頁沒有這條路（整頁關掉，不叫 close），不拿它紅 */
+    if (!soft || dev.frozen || this.entering) { for (const c of [...w.hub.chans]) if (c.dev === dev) w.hub.drop(c); w.maker.put(dev); return; }
     dev.run(() => { this.O.close(); this.NET.close(); }); w.closing++;
     later(22000, () => { w.closing--; if (dev.timers.size) t.fail(`${this.tag} 關掉 22 秒之後還有 ${dev.timers.size} 個計時器在跑`); if (w.hub.left(dev)) t.fail(`${this.tag} 關掉之後還掛著 ${w.hub.left(dev)} 條訂閱`); if (dev.sent.some((x) => x > TM.now - 8000)) t.fail(`${this.tag} 關掉之後還在打伺服器`); w.maker.put(dev); });
   }
@@ -305,7 +306,7 @@ class Table {
     for (const p of up) if (p.final) { const me = p.NET.seat(); if (me >= 0 && p.final.join() !== [0, 1, 2, 3].map((r) => M.scores[(r + me) % 4]).join()) this.fail(`C ${p.tag} 看到的最後結果 ${p.final} 跟伺服器 ${M.scores} 不一樣`); }
     for (const p of late) if (now - Math.max(this.overAt, X.due, fit(p)) > 20000) this.fail(`C 整場打完了，${p.tag} 沒看到最後結果`);
     if (late.length || !up.length && now - this.overAt < 200000) return;
-    if (this.more) { if (now - Math.max(this.overAt, ...up.map(fit)) > 90000) this.fail("按了再打一場，回不到房間"); return; }
+    if (this.more && up.length) { if (now - Math.max(this.overAt, ...up.map(fit)) > 90000) this.fail("按了再打一場，回不到房間"); return; }
     if (now - this.overAt > 9000) this.done = true;
   }
 }
@@ -322,7 +323,7 @@ async function boot(change: Change[] = []) {
   FORGET = tap(PG.db, (L) => { if (!W) return; for (const x of L) if (x.n) W.byCode.get(x.n.code)?.take(x); W.hub.feed(L); });
   addEventListener("unhandledrejection", (e) => { e.preventDefault(); if (W && !W.bad && W.tables[0]) W.tables[0].fail("沒接住的例外（promise）：" + ((e.reason as Any)?.stack ?? e.reason)); });
 }
-type Out = { seed: number; hands: number; tables: number; reqs: number; virt: number; rush: number; stall: number; drift: number; lag: number[]; rebuilds: number; flags: string; bad: null | { what: string; code: string; flags: string; state: string[]; log: string[] } };
+type Out = { seed: number; hands: number; tables: number; reqs: number; virt: number; rush: number; stall: number; drift: number; lag: number[]; rebuilds: number; clash: number; flags: string; bad: null | { what: string; code: string; flags: string; state: string[]; log: string[] } };
 async function world(seed: number): Promise<Out> {
   const w = new World(seed), r = rng(seed * 7 + 3); TM.on = false; await PG.db!.exec(`truncate public.mj_rooms cascade; delete from public.players; delete from auth.users;`); (globalThis as Any).__MJPID.clear(); FORGET();
   const n = Number(env("TABLES")) || 1 + (r() * 2.4 | 0), ids = Array.from({ length: n * 4 }, (_, i) => `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`); await PG.db!.query(`insert into auth.users (id) select x::uuid from unnest($1::text[]) x`, [ids]);
@@ -336,7 +337,7 @@ async function world(seed: number): Promise<Out> {
   if (!w.bad) { w.over = true; for (const t of tables) for (const p of t.P) { rebuilds += p.O.rebuilds; p.shut(true); } await drive(() => !!w.bad || !w.closing); }
   if (!w.bad) { TM.on = false; const S = (await PG.db!.query(`select code, match, count(*)::int n, sum(score)::int s from public.mj_results group by 1, 2`)).rows as Any[]; for (const x of S) if (x.n === 4 && x.s !== 0) tables[0].fail(`戰績加起來不是零：${x.code} ${x.s}`); await PG.db!.query(`delete from public.mj_results`); }
   w.over = true; TM.on = false; W = null; const b = w.bad as Bad | null; for (const t of tables) for (const p of t.P) if (p.alive) { p.alive = false; p.dev.kill(); } reqs += all.reduce((a, d) => a + d.count, 0);
-  return { seed, hands: tables.reduce((a, t) => a + t.hands, 0), tables: n, reqs, virt: (TM.now - EPOCH) / 1000, rush: w.rush, stall: w.stall, drift: Math.max(...tables.map((t) => t.drift)), lag: w.lag, rebuilds, flags: tables.map((t) => [...t.flags].join(",") || "none").join(" ｜ "),
+  return { seed, hands: tables.reduce((a, t) => a + t.hands, 0), tables: n, reqs, virt: (TM.now - EPOCH) / 1000, rush: w.rush, stall: w.stall, drift: Math.max(...tables.map((t) => t.drift)), lag: w.lag, rebuilds, clash: TM.clash, flags: tables.map((t) => [...t.flags].join(",") || "none").join(" ｜ "),
     bad: b && { what: b.what, code: b.table.code + `（第 ${b.table.i + 1} 桌／共 ${n} 桌）`, flags: [...b.table.flags].join(",") || "none", state: b.state, log: b.log } };
 }
 const tell = (o: Out) => `✗ ${o.bad!.what}\n  重現：${env("MORE") ? "MORE=1 " : ""}${WANT ? "FAULTS=" + (WANT.join() || "none") + " " : ""}SEED=${o.seed} deno run -A scripts/mahjong_stress.ts   房 ${o.bad!.code}   開著 ${o.bad!.flags}\n  ${o.bad!.state.join("\n  ")}\n${o.bad!.log.map((x) => "    " + x).join("\n")}`;
@@ -360,7 +361,7 @@ export async function lateness(change?: [string, string][]): Promise<"run" | "dr
   for (const go of [() => real.newHand({ wall: G.wall, dice: G.dice, dealer: G.dealer }), () => real.play({ e: "flower", seat: 1, tiles: [G.p[1].hand[0]], got: [-1] }), () => real.play({ e: "discard", seat: G.turn, id: G.p[G.turn].hand[0] })]) { real.restore(G); go(); await K.step(); real.restore(G); const was = keys(real.view()); while (await K.step()); if (keys(real.view()) !== was) same = false; }
   return same ? "drop" : "run";
 }
-export async function tableCheck(hands = 40, change?: [string, string][]): Promise<string[]> {
+export async function tableCheck(hands = 160, change?: [string, string][]): Promise<string[]> {
   const bad = new Map<string, number>(), no = (m: string) => { bad.set(m, (bad.get(m) ?? 0) + 1); }, { real, K } = await realTable(change);
   const P = new Sim(), paper = new Paper(P.wait, no), rnd = rng(4242), eq = (w: string) => { const a = real.view(), b = paper.D; for (const k of ["wall", "head", "tail", "hand", "drawn", "melds", "flowers", "river", "last", "dealer"]) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) no(`${w} 之後 D.${k} 不一樣`); };
   let n = 0;
@@ -415,9 +416,9 @@ const MUTANTS: [name: string, faults: string, ...change: string[]][] = [
 
 /* ════════════ 開跑 ════════════ */
 const pct = (a: number[], p: number) => a.length ? a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, a.length * p | 0)] : 0, sec = (ms: number) => (ms / 1000).toFixed(1);
-type Sum = { worlds: number; hands: number; tables: number; reqs: number; virt: number; rush: number; stall: number; drift: number; lag: number[]; rebuilds: number; red: Out[] };
-const zero = (): Sum => ({ worlds: 0, hands: 0, tables: 0, reqs: 0, virt: 0, rush: 0, stall: 0, drift: 0, lag: [], rebuilds: 0, red: [] });
-function add(s: Sum, o: Out | Sum) { s.worlds += (o as Sum).worlds ?? 1; for (const k of ["hands", "tables", "reqs", "virt", "rebuilds"] as const) s[k] += o[k]; for (const k of ["rush", "stall", "drift"] as const) s[k] = Math.max(s[k], o[k]); s.lag.push(...o.lag); if ((o as Sum).red) s.red.push(...(o as Sum).red); else if ((o as Out).bad) s.red.push(o as Out); }
+type Sum = { worlds: number; hands: number; tables: number; reqs: number; virt: number; rush: number; stall: number; drift: number; lag: number[]; rebuilds: number; clash: number; red: Out[] };
+const zero = (): Sum => ({ worlds: 0, hands: 0, tables: 0, reqs: 0, virt: 0, rush: 0, stall: 0, drift: 0, lag: [], rebuilds: 0, clash: 0, red: [] });
+function add(s: Sum, o: Out | Sum) { s.worlds += (o as Sum).worlds ?? 1; for (const k of ["hands", "tables", "reqs", "virt", "rebuilds", "clash"] as const) s[k] += o[k]; for (const k of ["rush", "stall", "drift"] as const) s[k] = Math.max(s[k], o[k]); s.lag.push(...o.lag); if ((o as Sum).red) s.red.push(...(o as Sum).red); else if ((o as Out).bad) s.red.push(o as Out); }
 /** 同一種紅：把誰、第幾件、幾秒拿掉再比 */
 const kind = (o: Out) => o.bad!.what.replace(/[甲乙丙丁]′?|n?\d+(\.\d+)?/g, "＿").slice(0, 60);
 /** 子行程：從 from 開始每隔 step 跑一個種子，跑到時間到 */
@@ -453,7 +454,7 @@ if (import.meta.main) {
       for (const [, L] of [...kinds].sort((a, b) => b[1].length - a[1].length)) { console.log(tell(L[0])); if (L.length > 1) console.log(`  同一種還有 ${L.length - 1} 個種子：${L.slice(1, 9).map((o) => o.seed)}\n`); }
       console.log(`${s.red.length || off.length ? "✗" : "✓"} ${s.worlds} 個種子、${s.tables} 桌四人局、${s.hands} 局（牌局裡的 ${(s.virt / 3600).toFixed(0)} 小時）；紅 ${s.red.length} 個種子 ${kinds.size} 種`);
       console.log(`  輪到你到問你：一半 ${sec(pct(s.lag, .5))} 秒、九成五 ${sec(pct(s.lag, .95))}、最久 ${sec(pct(s.lag, 1))}（最近 15 秒沒被弄壞的人）；整桌最多多等 ${sec(s.stall)} 秒；伺服器估的「大家看完」最多超前 ${sec(s.drift)} 秒`);
-      console.log(`  每局打伺服器 ${(s.reqs / Math.max(1, s.hands)).toFixed(0)} 次（四個人合計）；最兇的一台 10 秒 ${s.rush} 次；整桌重擺 ${s.rebuilds} 次`);
+      console.log(`  每局打伺服器 ${(s.reqs / Math.max(1, s.hands)).toFixed(0)} 次（四個人合計）；最兇的一台 10 秒 ${s.rush} 次；整桌重擺 ${s.rebuilds} 次；兩個人同時寫、搶輸重來 ${s.clash} 次`);
       if (s.red.length || off.length) Deno.exit(1);
     }
   }

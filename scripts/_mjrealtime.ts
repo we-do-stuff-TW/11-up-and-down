@@ -22,7 +22,7 @@ const R = { st: G.setTimeout.bind(G), ct: G.clearTimeout.bind(G), si: G.setInter
 export type Ev = { at: number; seq: number; fn: (() => void) | null };
 export const EPOCH = 1_800_000_000_000;
 /** on＝時間歸我們管；now＝伺服器的時刻（毫秒）；busy＝資料庫還有幾句在跑（真的在算，時間不准跳） */
-export const T = { on: false, now: EPOCH, busy: 0, fired: 0, age: 0, rnd: R.rand as Rnd, dice: R.rand as Rnd };
+export const T = { on: false, now: EPOCH, busy: 0, fired: 0, age: 0, clash: 0, rnd: R.rand as Rnd, dice: R.rand as Rnd };
 let heap: Ev[] = [], seq = 0;
 const less = (a: Ev, b: Ev) => a.at < b.at || a.at === b.at && a.seq < b.seq;
 function push(e: Ev) { let i = heap.length; heap.push(e); while (i) { const p = i - 1 >> 1; if (!less(heap[i], heap[p])) break; [heap[i], heap[p]] = [heap[p], heap[i]]; i = p; } }
@@ -51,7 +51,7 @@ export async function drive(done: () => boolean) {
     if (e.at > T.now) T.now = e.at; const f = e.fn!; e.fn = null; T.fired++; f();
   }
 }
-export function reset(seed: number) { heap = []; mine.clear(); T.now = EPOCH; T.age++; T.on = true; T.rnd = rng(seed * 31 + 7); T.dice = rng(seed * 37 + 11); }
+export function reset(seed: number) { heap = []; mine.clear(); T.now = EPOCH; T.age++; T.clash = 0; T.on = true; T.rnd = rng(seed * 31 + 7); T.dice = rng(seed * 37 + 11); }
 
 /* ════════════ 一台手機 ════════════
    net.js、online.js 各台各載一份（檔案原文，只在第一行前面接上這台自己的 Date、計時器、console），
@@ -154,7 +154,7 @@ export function tap(db: Any, out: (rows: Row[]) => void) {
   db.query = async (sql: string, p: Any[]) => {
     T.busy++;
     try {
-      const r = await q(sql, p), v = r.rows[0]?.v;
+      const r = await q(sql, p), v = r.rows[0]?.v; if (sql.includes("mj_commit") && !v) T.clash++;       // 搶輸了：伺服器要重讀一次再來
       if (sql.includes("mj_commit") && v) {
         const H = p[6] === null ? null : JSON.parse(p[6]) as Any[], L: Row[] = [{ t: "mj_rooms", op: "UPDATE", n: v, o: { code: v.code } }]; room.set(v.code, v); if (p[5] !== null) L.push({ t: "mj_secret", op: "UPDATE", n: { code: v.code, s: JSON.parse(p[5]) }, o: null });
         if (H) { await who(H.map((h) => h.pid)); const now = H.map((h) => h.seat); for (const s of seats.get(v.code) ?? []) if (!now.includes(s)) L.push({ t: "mj_hands", op: "DELETE", n: null, o: { code: v.code, seat: s } }); seats.set(v.code, now); for (const h of H) L.push({ t: "mj_hands", op: "UPDATE", n: { code: v.code, seat: h.seat, pid: h.pid, user_id: uid.get(h.pid), rev: v.rev, n: h.n, view: h.view, ev: h.ev, until: h.until }, o: { code: v.code, seat: h.seat } }); }
