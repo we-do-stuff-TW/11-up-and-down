@@ -1,3 +1,6 @@
+> **搬家了（2026-12-27）**：遊戲在 https://we-do-stuff-tw.github.io/lcgame/ ，程式在 https://github.com/we-do-stuff-TW/lcgame 。
+> 這個 repo 只剩轉址：`docs/` 的四個 html 把舊連結（含 `?room=` 房號）帶到新網址，其餘檔案是搬家那一刻的舊版，不要再改。
+
 # 11 Up & Down
 
 叫墩撲克。局數從每人 1 張爬到 11 張再降回 1 張，共 21 局；每局翻一張王牌，

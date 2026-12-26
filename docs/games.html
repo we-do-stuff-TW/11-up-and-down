@@ -2,63 +2,13 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>玩哪一個？</title>
-<meta name="description" content="11 Up &amp; Down 叫墩撲克、台灣麻將。">
-<meta name="theme-color" content="#1e2126">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap">
-<style>
-/* 底、光暈、字跟 11 的大廳同一套（docs/index.html 的 --page 系列） */
-:root{--page:oklch(.285 .0098 250);--page-deep:oklch(.197 .0078 250);--page-glow:oklch(.400 .0137 250);
-  --ink:oklch(.965 .014 92);--ink-2:oklch(.805 .017 92);--brass:oklch(.845 .128 84);--e:cubic-bezier(.23,1,.32,1)}
-*{box-sizing:border-box}
-html{color-scheme:dark;background:#131619}
-body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,3vh,34px);
-  padding:max(28px,env(safe-area-inset-top)) 20px max(34px,env(safe-area-inset-bottom));color:var(--ink);
-  font:14px/1.6 "Archivo","Helvetica Neue",-apple-system,"PingFang TC","Noto Sans TC",sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
-  radial-gradient(circle at 18% 6%,rgba(255,255,255,.050),transparent 9%),radial-gradient(circle at 42% 11%,rgba(255,255,255,.038),transparent 11%),
-  radial-gradient(circle at 24% 27%,rgba(255,255,255,.046),transparent 12%),radial-gradient(circle at 63% 38%,rgba(255,255,255,.042),transparent 15%),
-  radial-gradient(circle at 89% 78%,rgba(255,255,255,.052),transparent 13%),
-  radial-gradient(125% 95% at 50% 14% in oklab,var(--page-glow) 0%,var(--page) 58%,var(--page-deep) 100%)}
-::selection{background:var(--brass);color:#241906}
-h1{margin:0;font:600 clamp(28px,4vw,42px)/1.15 "Bodoni Moda","Noto Serif TC","Songti TC",serif;letter-spacing:.02em}
-nav{display:flex;justify-content:center;gap:clamp(12px,5vw,84px);width:100%}
-a{position:relative;flex:0 1 480px;min-width:0;display:grid;justify-items:center;color:inherit;text-decoration:none;border-radius:28px;outline:0;transition:scale .18s var(--e)}
-a:active{scale:.96;transition-duration:.07s}
-.obj{position:relative;width:100%;aspect-ratio:1400/900}
-/* 每張牌一張圖，疊在同一個框裡：框是 1400×1200 的底片，上下各裁掉 150 */
-.obj img{position:absolute;left:0;top:-16.7%;width:100%;height:auto;transform-origin:50% 84%;transition:transform .42s var(--e);will-change:transform}
-.obj::before{content:"";position:absolute;left:17%;right:17%;bottom:7%;height:11%;border-radius:50%;background:rgb(0 0 0/.55);filter:blur(18px);transition:opacity .42s var(--e),transform .42s var(--e)}
-.nm{font:700 clamp(23px,2.6vw,33px)/1.25 "Bodoni Moda","Noto Serif TC","Songti TC",serif;letter-spacing:.01em}
-.nm.zh{font-family:"Noto Serif TC","Songti TC",serif;letter-spacing:.07em;text-indent:.07em}
-.sub{margin-top:5px;font-size:15px;color:var(--ink-2)}
-.on .sub{color:var(--brass)}
-a:focus-visible .nm{outline:2px solid var(--brass);outline-offset:8px;border-radius:6px}
-/* 牌扇張開、麻將牌跳一下：中間那張先走 */
-@media (hover:hover){
-a:hover .c1{transform:rotate(-7deg)}a:hover .c2{transform:rotate(-3.5deg)}a:hover .c4{transform:rotate(3.5deg)}a:hover .c5{transform:rotate(7deg)}
-a:hover .t2{transform:translateY(-6.5%)}a:hover .t1{transform:translate(-1.4%,-3.6%);transition-delay:40ms}a:hover .t3{transform:translate(1.4%,-3.6%);transition-delay:40ms}
-a:hover .obj::before{opacity:.72;transform:scale(1.06)}
-}
-@media (max-width:760px){nav{flex-direction:column;align-items:center;gap:22px}a{flex:none;width:min(330px,86vw)}body{justify-content:safe center}}
-@media (max-height:520px){body{gap:6px;padding-top:12px;padding-bottom:12px}h1{font-size:24px}a{flex-basis:300px}}
-@media (max-height:520px) and (max-width:760px){nav{flex-direction:row}a{width:auto;flex:0 1 260px}}
-@media (prefers-reduced-motion:reduce){.obj img,.obj::before,a{transition:none}}
-</style>
+<link rel="canonical" href="https://we-do-stuff-tw.github.io/lcgame/">
+<!-- 搬到 /lcgame/ 了。房號（?room=）和剛從 Google 回來的登入碼都在網址後半，要原樣帶過去 -->
+<script>location.replace("/lcgame/"+location.search+location.hash)</script>
+<noscript><meta http-equiv="refresh" content="0;url=/lcgame/"></noscript>
+<style>html{background:#131619;color-scheme:dark}a{color:#e9c46a;font:16px/1.6 -apple-system,"PingFang TC",sans-serif}</style>
 </head>
-<body>
-<h1>玩哪一個？</h1>
-<nav aria-label="遊戲">
-  <a href="index.html"><span class="obj" aria-hidden="true"><img class="c1" src="mahjong/art/c1.webp" alt="" width="1400" height="1200"><img class="c2" src="mahjong/art/c2.webp" alt="" width="1400" height="1200"><img class="c3" src="mahjong/art/c3.webp" alt="" width="1400" height="1200"><img class="c4" src="mahjong/art/c4.webp" alt="" width="1400" height="1200"><img class="c5" src="mahjong/art/c5.webp" alt="" width="1400" height="1200"></span><span class="nm">11 Up &amp; Down</span><span class="sub">跟朋友連線</span></a>
-  <a href="mahjong/" id="mj"><span class="obj" aria-hidden="true"><img class="t1" src="mahjong/art/t1.webp" alt="" width="1400" height="1200"><img class="t3" src="mahjong/art/t3.webp" alt="" width="1400" height="1200"><img class="t2" src="mahjong/art/t2.webp" alt="" width="1400" height="1200"></span><span class="nm zh">台灣麻將</span><span class="sub" id="mjs">跟朋友或電腦打</span></a>
-</nav>
-<script>
-/* 打到一半的那一局：直接講停在哪 */
-try{ var s = JSON.parse(localStorage.getItem("mj.save") || "null"); if(s && s.v === 1 && s.G){ var W = "東南西北"; document.getElementById("mjs").textContent = "打到" + W[s.G.round] + "風" + W[(s.G.dealer - s.M.first + 4) % 4] + "局"; document.getElementById("mj").className = "on"; } }catch(e){}
-</script>
-</body>
+<body><noscript><a href="/lcgame/">玩哪一個？</a></noscript></body>
 </html>
