@@ -1,0 +1,59 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>麻將連線示範</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Bodoni+Moda:opsz,wght@6..96,400;6..96,600;6..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+TC:wght@700&display=swap">
+<link rel="stylesheet" href="11.css">
+<style>
+/* 11.css＝docs/index.html 的樣式原封不動（shoot.ts 每次現抄）。這裡只寫麻將不一樣的地方 */
+[hidden]{display:none!important}
+:root{--foil-2:#c4a15a}
+.rm-hd{margin-bottom:14px!important}
+/* 右欄接在牌桌旁邊那一案：計分在上、聊天在下，跟 11 一樣 */
+body.col{background:oklch(.20 .008 90)}.side{position:fixed;inset:0;display:flex;flex-direction:column;border-left:1px solid var(--hair)}.side h2{margin:0;padding:22px 24px 10px;font:700 19px/1.2 "Noto Serif TC",serif;letter-spacing:.04em}.side table{width:calc(100% - 48px);margin:0 24px;border-collapse:collapse;font-size:13.5px;text-align:right}.side th{font-weight:500;color:var(--ink-2);padding:4px 0 8px}.side td{padding:7px 0;border-top:1px solid var(--hair-2);font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}.side td:first-child{text-align:left;font-family:inherit;color:var(--ink-2)}.side .up{flex:1 1 0}.side .ch{flex:1 1 0;font-size:10px}.side .gain{color:var(--good)}.side .loss{color:var(--bad)}.side table{table-layout:fixed}.side th:first-child{width:27%}
+.mk{font-family:"Noto Serif TC","Songti TC",serif!important;font-weight:700!important;letter-spacing:.06em!important}
+.lb-mark b.mk{font-size:25px}.rm-mk b.mk{font-size:19px}
+/* 房號四格：撲克牌換成麻將牌的比例與綠底 */
+.lb-cell{width:80px;height:107px;border-radius:11px}.lb-cell::before{display:none}
+.lb-cell.filled{background:linear-gradient(#fffdf6,#f8f1df);box-shadow:inset 0 1px 0 #fff,0 3px 0 #d9cfb8,0 7px 0 #0c6b49,0 14px 24px rgb(0 0 0/.36)}
+/* 桌子是方的 */
+.rm-dia.sq{width:414px;height:414px}.sq .rm-ring{border-radius:38px;background:radial-gradient(90% 90% at 50% 46% in oklab,oklch(1 0 0/.028),transparent 76%)}.sq .rm-ring::after{border-radius:30px}
+.rm-slot .ai{white-space:nowrap}
+/* 11 的小字 9.5～10px、最淡那階墨色，在這裡一律 12px 起、用亮一階的墨（驗收量到 3.45～4.42） */
+.rm-p .t span,.rm-slot .t>span,.rm-mid .cap,.rm-sect>.cap,.rm-ebd .cap,.rm-by{font-size:12px!important;letter-spacing:.08em!important;color:var(--ink-2)!important}.rm-slot{opacity:1!important}.rm-slot .t b,.rm-r .k,.rm-ghost,.rm-lnk,.ch-hd,.ch-who,.lb-ft,.lb-stat,.lb-or{color:var(--ink-2)!important}.rm-r .k,.rm-ghost,.rm-lnk,.lb-ft,.lb-or{font-size:13px!important}.lb-stat{font-size:12px!important}.rm-room .ch-hd{font-size:12px}
+@media (max-width:760px){.lb-mark{translate:none!important}}
+@media (max-width:760px){.lb-cell{width:66px;height:88px}.rm-dia.sq{width:204px;height:204px}.sq .rm-ring{border-radius:26px}.sq .rm-ring::after{border-radius:20px}.sq .rm-code{font-size:41px}.rm-plan{padding-top:80px!important;padding-bottom:82px!important}.rm-sheet{margin-top:0!important;padding-top:14px!important}.rm-hd{margin-bottom:6px!important}.rm-sect{margin-bottom:8px!important}.rm-go{margin-top:8px!important}.sq .rm-p .t b{max-width:86px;overflow:hidden;text-overflow:ellipsis}}
+</style></head><body class="in-lobby">
+<script>
+const V = new URLSearchParams(location.search).get("v") || "lobby", sm = innerWidth <= 760;
+const face = n => `<span class="disc">${n[0]}</span>`;
+const row = (k, v) => `<div class="rm-r"><span class="k">${k}</span><i class="d"></i><span class="v">${v}</span></div>`;
+const talk = '<section class="ch"><div class="ch-hd">聊天</div><div class="ch-list"><div class="ch-inner"><div class="ch-who">小圓</div><div class="ch-m">等一下我接個電話</div><div class="ch-who">阿哲</div><div class="ch-m">你今天手氣也太好</div><div class="ch-m me">哪有，才剛開始</div></div></div><div class="ch-in"><div class="ch-box"><input placeholder="說點什麼"></div></div></section>';
+if(V === "col"){
+  document.body.className = "col"; const L = [["東風東", 720, -240, -240, -240]], c = n => `<td class="${n > 0 ? "gain" : "loss"}">${n > 0 ? "+" : "−"}${Math.abs(n)}</td>`;
+  document.body.insertAdjacentHTML("beforeend", `<div class="side"><div class="up"><h2>計分</h2><table><tr><th></th><th>Francis</th><th>阿哲</th><th>子良</th><th>小圓</th></tr>${L.map(l => `<tr><td>${l[0]}</td>${l.slice(1).map(c).join("")}</tr>`).join("")}</table></div>${talk}</div>`);
+}else if(V === "lobby"){
+  document.body.insertAdjacentHTML("beforeend", `<div class="lobby"><div class="lb-mark"><b class="mk">台灣麻將</b></div>
+  <button class="lb-me"><span class="lb-row"><span class="lb-nm">Francis</span><span class="disc lb-av">F</span></span><span class="lb-hr"></span><span class="lb-stat"><b>6</b> 場 · <b>2</b> 勝</span></button>
+  <h1 class="lb-ask">加入誰的桌？</h1><div class="lb-code">${["7","K","",""].map((c, i) => `<span class="lb-cell${c ? " filled" : i === 2 ? " on" : ""}">${c}</span>`).join("")}</div>
+  <button class="lb-enter" disabled>進去</button><div class="lb-or"><i></i><span>或者</span><i></i></div><div class="lb-alt"><button class="lb-al">開一桌</button><button class="lb-al">一個人打</button></div>
+  <footer class="lb-ft"><button>換遊戲</button><i></i><button>規則</button><i></i><button>設定</button><i></i><button>登出</button></footer></div>`);
+}else{
+  document.body.className = "in-room" + (V === "set" ? " rm-set" : ""); const guest = V === "guest";
+  /* 你在正下方，下一家在右手邊——麻將是逆時針 */
+  const P = guest ? [["阿哲", "你", "me"], ["", ""], ["小圓", "在線上"], ["Francis", "房主"]] : [["Francis", "房主 · 你", "me"], ["阿哲", "在線上"], ["", ""], ["小圓", "在線上"]];
+  const R = sm ? 102 : 207, off = sm ? [44, 50, 42, 50] : [46, 76, 46, 76];
+  const xy = [[0, R + off[0]], [R + off[1], 0], [0, -R - off[2]], [-R - off[3], 0]], tick = [[0, R, 90], [R, 0, 0], [0, -R, 90], [-R, 0, 0]];
+  const seat = (p, i) => { const s = `--x:${xy[i][0]}px;--y:${xy[i][1]}px`, l = i === 3 ? " l" : "";
+    return p[0] ? `<div class="rm-p${p[2] ? " is-me" : ""}${l}" style="${s}">${face(p[0])}<span class="t"><b>${p[0]}</b><span>${p[1]}</span></span></div>`
+      : `<button class="rm-slot${l}" style="${s}"><span class="ph"></span><span class="t"><b>空位</b><span><span class="wait">等人進來</span></span></span></button>`; };
+  const sheet = `<div class="rm-part"><div class="rm-hd"><h2>這一桌的規則</h2>${guest ? '<span class="rm-by">房主決定</span>' : '<button class="rm-lnk">設定</button>'}</div></div>
+   <div class="rm-rules"><div class="rm-sect"><span class="cap">牌局</span>${row("打多久", "一圈")}${row("底台", "底 100 台 20")}</div><div class="rm-sect"><span class="cap">這樣算</span>${row("自摸 3 台", "三家各付 160")}${row("放槍 5 台", "一家付 200")}</div></div>
+   <section class="ch"><div class="ch-hd">聊天</div><div class="ch-list"><div class="ch-inner"><div class="ch-who">小圓</div><div class="ch-m">到了到了</div><div class="ch-who">阿哲</div><div class="ch-m">還差一個，問一下子良</div><div class="ch-m me">我傳連結給他了</div></div></div><div class="ch-in"><div class="ch-box"><input placeholder="說點什麼"></div></div></section>
+   <div class="rm-part">${guest ? '<div class="rm-waitfor"><i></i>等房主按開始</div>' : '<button class="rm-go">開始</button>'}</div>`;
+  const cap = guest ? '<div class="ch-l new me"><b>你</b><span>還差一個，問一下子良</span></div><div class="ch-l new"><b>Francis</b><span>我傳連結給他了</span></div>' : '<div class="ch-l"><b>阿哲</b><span>還差一個，問一下子良</span></div><div class="ch-l new me"><b>你</b><span>我傳連結給他了</span></div>';
+  const pick = (l, o, on, last) => `<div class="rm-f${last ? " last" : ""}"><label>${l}</label><div class="rm-pick">${o.map((x, i) => `<button class="rm-ch" aria-pressed="${i === on}">${x}</button>`).join('<i class="rm-sep">／</i>')}</div></div>`;
+  document.body.insertAdjacentHTML("beforeend", `<div class="room has-chat"><header class="rm-top"><div class="rm-mk"><b class="mk">台灣麻將</b></div><div class="rm-right"><button class="rm-ghost">離開房間</button><button class="rm-id"><span class="nm">${guest ? "阿哲" : "Francis"}</span>${face(guest ? "阿" : "F")}</button></div></header>
+  <div class="rm-body"><section class="rm-plan"><div class="rm-dia sq"><div class="rm-ring"></div>${tick.map((t, i) => `<span class="rm-tick${P[i][0] ? "" : " open"}" style="--x:${t[0]}px;--y:${t[1]}px;--r:${t[2]}deg"></span>`).join("")}
+  <div class="rm-mid"><span class="cap">房號</span><button class="rm-code">7K2M</button><button class="rm-copy"><i></i><span>分享連結</span></button></div>${P.map(seat).join("")}</div></section><aside class="rm-sheet has-chat">${sheet}</aside></div>
+  ${sm ? '<div class="ch-bar"><div class="ch-cap">' + cap + '</div><button class="ch-fake">說點什麼</button></div>' : ""}
+  ${V === "set" ? `<div class="rm-edit"><header class="rm-ehd"><h2>這一桌的規則</h2><button class="rm-done">完成</button></header><div class="rm-ebd"><span class="cap">牌局</span>${pick("打多久", ["一圈", "兩圈", "一將"], 0)}${pick("底台", ["底 50 台 20", "底 100 台 20", "底 300 台 100"], 1, 1)}<span class="cap">這樣算</span><div class="rm-egs">${row("自摸 3 台", "三家各付 160")}${row("放槍 5 台", "一家付 200")}</div></div></div>` : ""}</div>`);
+}
+</script></body></html>

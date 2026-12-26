@@ -1,0 +1,182 @@
+/* 色票、字、按鈕跟 11 同一套（docs/index.html 的 :root）；這裡只留麻將用得到的 */
+:root{
+  --ink:oklch(.965 .014 92);--ink-2:oklch(.825 .017 92);--ink-3:oklch(.735 .016 92);
+  --hair:oklch(.90 .02 92 / .16);--hair-2:oklch(.90 .02 92 / .08);
+  --brass:oklch(.845 .128 84);--brass-2:oklch(.760 .112 84);--brass-soft:oklch(.845 .128 84 / .16);
+  --good:oklch(.800 .125 156);--bad:oklch(.745 .135 32);
+  --smoke:oklch(.17 .008 90 / .74);
+  --tile:#fbf6ea;--tile-side:#d9cfb8;--tile-back:#0c6b49;
+  --e-out:cubic-bezier(.16,1,.3,1);--e-std:cubic-bezier(.23,1,.32,1);
+  --serif:"Noto Serif TC","Songti TC",serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:dark;background:#0b0908}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{color:var(--ink);font:14px/1.6 "Archivo","Helvetica Neue",-apple-system,"PingFang TC","Noto Sans TC",sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--brass);color:#241906}
+:focus-visible{outline:2px solid var(--brass);outline-offset:3px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}
+.table{position:fixed;inset:0;touch-action:none;opacity:0;transition:opacity .7s var(--e-std)}
+.table.on{opacity:1}
+#stage{width:100%;height:100%;display:block;outline:0}
+/* 上緣壓一道暗，頂列的字才讀得到；不做成一條色帶 */
+.table::after{content:"";position:absolute;inset:0 0 auto;height:110px;pointer-events:none;background:linear-gradient(rgb(6 5 4/.72),transparent)}
+
+/* ---- 頂列 ---- */
+.bar{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;gap:6px;padding:calc(12px + var(--sat)) calc(18px + var(--sar)) 0 calc(12px + var(--sal))}
+.back{display:grid;place-items:center;width:44px;height:44px;border-radius:99px;color:var(--ink-2);transition:color .18s,background-color .18s}
+.now{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+.now b{font:700 19px/1 var(--serif);letter-spacing:.04em}
+.now span{font-size:13px;color:var(--ink-2)}
+.now i{font:500 15px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.tools{display:flex;gap:2px;margin-left:auto}
+.btn{min-height:44px;padding:0 13px;border-radius:99px;font-size:13.5px;color:var(--ink-2);transition:color .18s,background-color .18s,scale .18s var(--e-out)}
+.btn:active,.big:active,.act button:active,.opt:active,.back:active{scale:.96;transition-duration:.07s}
+@media (hover:hover){.btn:hover,.back:hover{color:var(--ink);background:oklch(1 0 0/.08)}}
+
+/* ---- 座位 ---- */
+.seat{position:fixed;left:0;top:0;z-index:10;display:flex;align-items:center;gap:9px;height:32px;padding:0 13px;border-radius:99px;background:var(--smoke);white-space:nowrap;pointer-events:none;transition:color .3s,box-shadow .3s;will-change:transform}
+.seat b{font-weight:600;font-size:13.5px}
+.seat i{font:500 13px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.seat.on b{color:var(--brass)}
+.seat.on::before{content:"";width:6px;height:6px;border-radius:9px;background:var(--brass);margin-right:-2px}
+
+/* ---- 喊牌：毛筆字，冒出來、停一下、收掉 ---- */
+.call{position:fixed;left:0;top:0;z-index:15;width:0;height:0;pointer-events:none}
+.call svg{position:absolute;width:var(--s);height:var(--s);left:calc(var(--s)/-2);top:calc(var(--s)/-2);overflow:visible;fill:#fff6df;stroke:#fff6df;filter:drop-shadow(0 2px 3px rgb(0 0 0/.55)) drop-shadow(0 10px 26px rgb(0 0 0/.55));animation:call .92s linear both}
+.call.win svg{fill:var(--brass);stroke:var(--brass);animation-duration:1.7s;animation-name:callwin}
+@keyframes call{0%{opacity:0;transform:scale(.9);animation-timing-function:var(--e-out)}20%,76%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes callwin{0%{opacity:0;transform:scale(.9);animation-timing-function:var(--e-out)}14%,84%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+/* 結算、開場蓋上來時，桌邊的名牌和頂列收掉，不透過去跟字打架 */
+body:has(.res:not([hidden])) :is(.seats,.bar){opacity:0;pointer-events:none}
+.seats,.bar{transition:opacity .2s var(--e-std)}
+
+/* ---- 選吃碰槓胡：一顆膠囊 ---- */
+.act{position:fixed;left:50%;z-index:25;translate:-50% 0;display:flex;align-items:center;gap:4px;padding:6px;border-radius:99px;background:var(--smoke);box-shadow:0 10px 34px rgb(0 0 0/.4);animation:pop .2s var(--e-std) both}
+@keyframes pop{from{opacity:0;transform:scale(.95)}}
+.act button{display:grid;place-items:center;min-width:64px;height:56px;padding:0 12px;border-radius:99px;font-size:15px;color:var(--ink-2);transition:background-color .15s,color .15s,scale .18s var(--e-out)}
+.act svg{width:34px;height:34px;overflow:visible;fill:currentColor;stroke:currentColor}
+.act button.w{color:var(--ink)}
+.act button.main{background:linear-gradient(178deg in oklab,var(--brass),var(--brass-2));color:#241906}
+@media (hover:hover){.act button:not(.main):hover{background:oklch(1 0 0/.1);color:var(--ink)}.act button.main:hover{background:var(--brass)}}
+.act .what{margin:0 8px 0 12px}
+.act .set{display:flex;gap:3px;padding:0 14px}
+/* 小牌：畫面上所有平面的牌都用這一種 */
+.t{display:block;flex:none;width:var(--w,30px);aspect-ratio:100/134;border-radius:calc(var(--w,30px)*.11);background:var(--tile);box-shadow:0 calc(var(--w,30px)*.055) 0 var(--tile-side),0 calc(var(--w,30px)*.105) 0 var(--tile-back),0 calc(var(--w,30px)*.17) calc(var(--w,30px)*.2) rgb(0 0 0/.3);margin-bottom:calc(var(--w,30px)*.1)}
+
+/* ---- 聽牌 ---- */
+.wait{position:fixed;left:50%;z-index:18;translate:-50% 0;display:flex;align-items:center;gap:12px;padding:8px 18px 8px 14px;border-radius:99px;background:var(--smoke);pointer-events:none}
+.wait>svg{width:25px;height:25px;overflow:visible;fill:var(--brass);stroke:var(--brass)}
+.wait span{display:flex;align-items:center;gap:7px}
+.wait .t{--w:25px}
+.wait i{font:500 14px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.wait .none{opacity:.45}
+
+/* ---- 開場 ---- */
+.start{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;padding:24px;background:radial-gradient(64% 74% at 50% 50%,rgb(5 12 9/.965) 30%,rgb(6 6 5/.55) 78%);transition:opacity .4s var(--e-std)}
+.start.off{opacity:0;pointer-events:none}
+.start .back{position:absolute;left:calc(12px + var(--sal));top:calc(12px + var(--sat))}
+.start h1{margin:0 0 4px;font:700 clamp(44px,7vw,76px)/1.05 var(--serif);letter-spacing:.08em;text-indent:.08em}
+.pick{display:grid;gap:12px;justify-items:center}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opt{min-height:40px;padding:0 17px;border-radius:99px;font-size:14px;color:var(--ink-2);background:oklch(1 0 0/.06);transition:color .16s,background-color .16s,scale .18s var(--e-out)}
+.opt[aria-pressed=true]{color:var(--brass);background:var(--brass-soft)}
+@media (hover:hover){.opt:hover{color:var(--ink)}.opt[aria-pressed=true]:hover{color:var(--brass)}}
+.go{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}
+.big{min-height:52px;padding:0 42px;border-radius:99px;font-size:17px;font-weight:600;letter-spacing:.08em;text-indent:.08em;color:#241906;background:linear-gradient(178deg in oklab,var(--brass),var(--brass-2));box-shadow:inset 0 1px 0 oklch(1 0 0/.5);transition:scale .18s var(--e-out),background-color .18s}
+.lnk{min-height:44px;padding:0 16px;color:var(--ink-2);border-radius:99px}
+@media (hover:hover){.big:hover{background:var(--brass)}.lnk:hover{color:var(--ink)}}
+
+/* ---- 結算 ---- */
+.res{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:22px;padding:calc(20px + var(--sat)) 20px calc(20px + var(--sab));overflow:auto;background:radial-gradient(80% 78% at 50% 48%,rgb(7 10 8/.955) 45%,rgb(8 8 7/.80));animation:fade .3s var(--e-std) both}
+@keyframes fade{from{opacity:0}}
+.res h2{margin:0;font:700 30px/1.2 var(--serif);letter-spacing:.04em;text-align:center;text-wrap:balance}
+.res h2 small{display:block;margin-top:8px;font:500 14px/1.4 "Archivo","PingFang TC",sans-serif;letter-spacing:.02em;color:var(--ink-2)}
+.rh{display:flex;flex-wrap:wrap;justify-content:center;gap:10px calc(var(--w)*.34);max-width:1040px;--w:clamp(23px,3.5vw,42px)}
+.rh div{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 2px}
+.rh .t.got{box-shadow:0 calc(var(--w)*.055) 0 var(--tile-side),0 calc(var(--w)*.105) 0 var(--tile-back),0 0 0 2.5px var(--brass),0 0 calc(var(--w)*.7) oklch(.845 .128 84/.55)}
+.rh .op{--w:clamp(20px,2.9vw,34px);align-self:end}
+.rh .fl{--w:clamp(17px,2.4vw,28px);align-self:end}
+.tai{display:flex;align-items:center;justify-content:center;gap:16px 44px;flex-wrap:wrap}
+.tai ol{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:row;gap:3px 30px;min-width:190px}
+.tai ol.two{grid-template-columns:1fr 1fr}
+.tai li{display:flex;justify-content:space-between;gap:26px;font-size:16px;line-height:1.75;animation:row .32s var(--e-std) both;animation-delay:var(--d)}
+@keyframes row{from{opacity:0;transform:translateY(6px)}}
+.tai li b{font:500 16px/1.75 var(--mono);color:var(--ink-2)}
+.tot{display:flex;align-items:baseline;gap:8px;font-size:18px;color:var(--ink-2);animation:row .4s var(--e-std) both;animation-delay:var(--d)}
+.tot b{font:700 86px/.9 "Bodoni Moda",Georgia,serif;color:var(--brass);font-variant-numeric:lining-nums tabular-nums}
+.pay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 34px;width:min(620px,100%)}
+.pay em{font-size:13px;font-style:normal;line-height:1.3;color:var(--ink-2);white-space:nowrap}
+.pay div{display:grid;align-content:start;justify-items:center;gap:5px;min-width:0}
+.pay span{font-size:13.5px;color:var(--ink-2)}
+.pay b{font:500 21px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.pay i{font:400 13px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-3)}
+.pos{color:var(--good)}.neg,.lnk.neg{color:var(--bad)}
+.res .go{flex-direction:row;gap:10px}
+.rank{list-style:none;margin:0;padding:0;width:min(420px,100%)}
+.rank li{display:grid;grid-template-columns:34px 1fr auto;align-items:baseline;padding:13px 4px;border-bottom:1px solid var(--hair-2);font-size:17px}
+.rank li:last-child{border:0}
+.rank em{font:600 21px/1 "Bodoni Moda",Georgia,serif;font-style:normal;color:var(--ink-3)}
+.rank b{font:500 20px/1 var(--mono);font-variant-numeric:tabular-nums}
+.rank li:first-child{font-size:25px;font-weight:600}
+.rank li:first-child em,.rank li:first-child b{color:var(--brass);font-size:30px}
+
+/* ---- 設定、規則、計分 ---- */
+.dlg{outline:0;width:min(560px,calc(100vw - 28px));max-height:min(760px,calc(100dvh - 40px));padding:0;border:0;border-radius:22px;color:var(--ink);background:oklch(.215 .008 90);box-shadow:0 30px 80px rgb(0 0 0/.5);overflow:hidden}
+.dlg[open]{animation:dlg .25s var(--e-std) both}
+@keyframes dlg{from{opacity:0;transform:scale(.96)}}
+.dlg::backdrop{background:rgb(6 5 4/.6);animation:fade .25s both}
+.dlg-in{display:flex;flex-direction:column;max-height:inherit}
+.dlg header{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 4px 26px}
+.dlg h2{margin:0;font:700 21px/1.3 var(--serif);letter-spacing:.04em}
+.dlg .x{display:grid;place-items:center;width:44px;height:44px;border-radius:99px;color:var(--ink-2)}
+@media (hover:hover){.dlg .x:hover{background:oklch(1 0 0/.07);color:var(--ink)}}
+#dlgB{padding:6px 26px 26px;overflow:auto;overscroll-behavior:contain;scrollbar-color:oklch(1 0 0/.2) transparent;user-select:text;-webkit-user-select:text}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;flex-wrap:wrap}
+.row>span{font-size:15px}
+.rules h3{margin:22px 0 6px;font:700 16px/1.5 var(--serif);color:var(--brass);letter-spacing:.03em}
+.rules h3:first-child{margin-top:4px}
+.rules p{margin:0 0 7px;font-size:15px;line-height:1.67;color:var(--ink-2);text-wrap:pretty}
+.rules table,.log{width:100%;border-collapse:collapse;font-size:15px}
+.rules td{padding:6px 0;border-bottom:1px solid var(--hair-2);color:var(--ink-2)}
+.rules td:first-child{color:var(--ink);width:7.4em}
+.rules td:last-child,.log td,.log th{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.log th{font:500 13.5px/1.4 "Archivo","PingFang TC",sans-serif;color:var(--ink-2);padding:6px 0 10px}
+.log td{padding:8px 0;border-top:1px solid var(--hair-2);font-size:14px}
+.log td:first-child,.log th:first-child{text-align:left;font-family:inherit;color:var(--ink-2)}
+.log tfoot td{font-size:16px;font-weight:600}
+.ask{display:grid;justify-items:center;gap:6px;padding:4px 0 6px}.ask p{margin:0 0 18px;font-size:16px;color:var(--ink-2);text-align:center;text-wrap:balance}
+.empty{padding:26px 0 18px;text-align:center;color:var(--ink-2);font-size:15px}
+.fail{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:20px;padding:30px;text-align:center;background:#0f0e0c}
+.fail p{margin:0;max-width:30em;font-size:16px;color:var(--ink-2);text-wrap:balance}
+.fail h2{margin:0;font:700 26px/1.3 var(--serif)}
+
+@media (max-width:760px){
+  .bar{padding:calc(6px + var(--sat)) 6px 0 4px;gap:0}
+  .now{gap:9px}.now b{font-size:17px}
+  .btn{padding:0 10px}
+  .seat{height:28px;padding:0 11px;gap:7px}.seat b,.seat i{font-size:12.5px}
+  .res{gap:18px}.res h2{font-size:25px}.tot b{font-size:66px}
+  .rh{--w:33px;gap:12px 10px}.rh div{max-width:calc((var(--w) + 2px)*9)}.rh .op{--w:28px}.rh .fl{--w:23px}
+  .opt{min-height:44px;padding:0 12px}.start{padding-inline:14px}.start .opts{justify-content:center}
+  .pay{gap:6px 6px}.pay b{font-size:17px}.pay i{font-size:12px}
+  .tai{gap:12px 30px}
+  .dlg header{padding-left:20px}#dlgB{padding:6px 20px 22px}
+}
+@media (max-height:520px){
+  .bar{padding-top:calc(2px + var(--sat))}
+  .act button{height:46px;min-width:56px}.act svg{width:28px;height:28px}
+  .start{gap:16px}.start h1{font-size:44px}
+  .pick{grid-auto-flow:column;gap:22px}
+  .res{gap:12px;justify-content:safe center}.res h2{font-size:21px}.res h2 small{display:inline;margin-left:12px}.tot b{font-size:50px}.rh{--w:25px}.rh .op{--w:21px}.rh .fl{--w:18px}.tai li,.tai li b{font-size:14px;line-height:1.55}
+  .big{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+  .call svg{animation:hold .9s steps(1,end) both!important}
+  @keyframes hold{0%,99%{opacity:1}100%{opacity:0}}
+}

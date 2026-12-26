@@ -202,6 +202,18 @@ try {
   const iSess = body.indexOf("getSession()");
   ok(iLink >= 0 && iRet >= 0 && iLink < iRet, "authBoot 沒有在 offerReturn 之前讀連結上的房號");
   ok(iSess >= 0 && iSess < iLink, "authBoot 在確認 session 之前就讀（擦）了網址——鑰匙過期去重新登入時房號會丟");
+
+  /* ── 八、換遊戲（plan 0010）：大廳 → 目錄 → 麻將，目錄 → 11，每一步真的按下去 ── */
+  await b.open("?lang=zh");
+  await b.eval(`document.getElementById("lbGames").click(); return 1`);
+  await b.until(`location.pathname.endsWith("/games.html") && !!document.getElementById("mj")`, "大廳按「換遊戲」沒有到目錄");
+  await b.eval(`document.querySelector('nav a[href="index.html"]').click(); return 1`);
+  await b.until(`!!(window.UD && UD.engine) && !document.getElementById("lobby").hidden`, "目錄按 11 沒有回到大廳");
+  await b.eval(`document.getElementById("lbGames").click(); return 1`);
+  await b.until(`!!document.getElementById("mj")`, "第二次按「換遊戲」沒有到目錄");
+  await b.eval(`document.getElementById("mj").click(); return 1`);
+  await b.until(`location.pathname.endsWith("/mahjong/")`, "目錄按麻將沒有到麻將");
+  checks += 4;
 } catch (e) {
   fails.push("測試中途爆掉：" + (e as Error).message);
 } finally {
@@ -210,7 +222,7 @@ try {
 
 const ms = Math.round(performance.now() - t0);
 console.log("11 Up & Down — 分享連結的測試（無頭 Chrome ＋ 假伺服器）");
-console.log("  讀網址與擦網址、進得去、房號＝複製鈕、分享連結（電腦複製／手機選單／取消）、進不去留在大廳、加入被拒不收別人的桌、authBoot 接線");
+console.log("  讀網址與擦網址、進得去、房號＝複製鈕、分享連結（電腦複製／手機選單／取消）、進不去留在大廳、加入被拒不收別人的桌、authBoot 接線、換遊戲走一趟");
 console.log(`  ${checks} 項，${ms} 毫秒`);
 if (fails.length) {
   console.log(`\n  ✗ ${fails.length} 項不對：\n`);

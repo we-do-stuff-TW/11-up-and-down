@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><title>baking</title>
+<!-- 目錄頁那兩個實物的底片：每張牌各算一張去背圖，頁面上再疊起來，滑過去時才能一張一張動。
+     跑法：deno run -A design/mahjong/bake.ts → docs/mahjong/art/*.webp -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+<canvas id=stage></canvas>
+<script type=module>
+import * as THREE from "three"; import * as X from "/mahjong/stage11.js"; import { kit } from "/mahjong/table.js"; import { NK } from "/mahjong/engine.js";
+const W = 1400, H = 1200, cv = document.getElementById("stage"), r = new THREE.WebGLRenderer({canvas:cv, antialias:true, alpha:true, preserveDrawingBuffer:true});
+r.setPixelRatio(1); r.setSize(W, H, false); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setClearColor(0, 0);
+X.bind({r, maxAniso:16}); const scene = new THREE.Scene(); scene.environment = X.makeEnv(r); scene.environmentIntensity = .62;
+const cam = new THREE.PerspectiveCamera(20, W / H, .1, 60); cam.position.set(0, 3.7, 12.2); cam.lookAt(0, .02, 0);
+const key = new THREE.SpotLight(0xfff0dc, 420, 40, .5, .9, 2); key.position.set(-3.4, 8.2, 6.4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .02; key.shadow.radius = 5; scene.add(key, key.target);
+const fill = new THREE.DirectionalLight(0xfff4e4, .8); fill.position.set(3, 2.5, 9); scene.add(fill);
+const all = {}, S = 1.18;
+/* 麻將：三張站著，中在前 */
+const geo = kit.tileGeo(5, .085), tex = kit.atlas(16, 4096), mat = kit.tileMat(tex);
+[["t1", 32, -1.12, -.42, .34], ["t2", 31, .02, .30, -.05], ["t3", 18, 1.17, -.34, -.36]].forEach(([n, k, x, z, ry]) => {
+  const g = geo.clone(); g.setAttribute("aFace", new THREE.InstancedBufferAttribute(new Float32Array([k % kit.COLS, k / kit.COLS | 0]), 2)); g.setAttribute("aFx", new THREE.InstancedBufferAttribute(new Float32Array([0, 0]), 2));
+  const m = new THREE.InstancedMesh(g, mat, 1); m.setMatrixAt(0, new THREE.Matrix4()); m.castShadow = m.receiveShadow = true; m.scale.setScalar(S); m.position.set(x * S, -.12, z * S); m.rotation.y = ry; m.frustumCulled = false; m.visible = false; scene.add(m); all[n] = m; });
+/* 撲克：五張扇開 */
+const load = u => new THREE.TextureLoader().loadAsync(u), back = new THREE.MeshPhysicalMaterial({color:0xe9e2d2, roughness:.6});
+function cardGeo(w, h, rad, d){ const s = new THREE.Shape(), a = w / 2, b = h / 2; s.moveTo(-a + rad, -b); s.lineTo(a - rad, -b); s.absarc(a - rad, -b + rad, rad, -Math.PI / 2, 0); s.lineTo(a, b - rad); s.absarc(a - rad, b - rad, rad, 0, Math.PI / 2); s.lineTo(-a + rad, b); s.absarc(-a + rad, b - rad, rad, Math.PI / 2, Math.PI); s.lineTo(-a, -b + rad); s.absarc(-a + rad, -b + rad, rad, Math.PI, Math.PI * 1.5);
+  const g = new THREE.ExtrudeGeometry(s, {depth:d, bevelEnabled:false, curveSegments:12}), p = g.attributes.position, uv = g.attributes.uv; for(let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return g; }
+const cg = cardGeo(1.36, 1.36 * 1.4146, .075, .014);
+await Promise.all(["H10", "SJ", "DQ", "SK", "CA"].map(async (n, i) => { const t = await load("/cards/" + n + ".webp"); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
+  const m = new THREE.Mesh(cg, [new THREE.MeshPhysicalMaterial({map:t, roughness:.5, clearcoat:.25, clearcoatRoughness:.3}), back]); const a = (2 - i) * .235, piv = new THREE.Group(); m.position.y = 1.86; m.castShadow = m.receiveShadow = true; piv.add(m); piv.position.set(0, -1.88, i * .032 - .1); piv.rotation.set(-.14, 0, a); piv.visible = false; scene.add(piv); all["c" + (i + 1)] = piv; }));
+await new Promise(r => setTimeout(r, 300)); window.NAMES = Object.keys(all); void NK;
+/* 每張單獨算，但影子照整組投：先畫整組的影子，再只留自己（別張設成不寫顏色、只擋住後面） */
+window.shoot = n => { const set = n[0]; for(const k in all){ all[k].visible = k[0] === set; all[k].traverse(o => { if(o.isMesh){ const ms = [].concat(o.material); if(!o.userData.m) o.userData.m = o.material; o.material = k === n ? o.userData.m : Array.isArray(o.userData.m) ? o.userData.m.map(ghost) : ghost(o.userData.m); void ms; } }); } r.render(scene, cam); return cv.toDataURL("image/png"); };
+const G = new Map(); function ghost(m){ if(!G.has(m)){ const x = new THREE.MeshBasicMaterial({colorWrite:false, depthWrite:false}); G.set(m, x); } return G.get(m); }
+window.whole = s => { for(const k in all){ all[k].visible = k[0] === s; all[k].traverse(o => { if(o.isMesh && o.userData.m) o.material = o.userData.m; }); } r.render(scene, cam); return cv.toDataURL("image/png"); };
+document.title = "ready";
+</script>

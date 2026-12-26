@@ -1892,6 +1892,7 @@ body:not(.is3d) .bidhub,body:not(.is3d) .bidverdict{display:none}
   </div>
 
   <footer class="lb-ft">
+    <button id="lbGames">換遊戲</button><i></i>
     <button id="lbRules">規則</button><i></i>
     <button id="lbPref">設定</button><i></i>
     <button id="lbOut">登出</button>
@@ -2153,6 +2154,7 @@ window.I18N_EN = {
 "房主":"Host",
 "關閉":"Close",
 "登出":"Sign out",
+"換遊戲":"Games",
 "設定":"Settings",
 "規則":"Rules",
 "房間":"Room",
@@ -8169,6 +8171,7 @@ $("lbDrop").onclick = async function(){
 
 /* 這幾個直接借用工具列那幾顆，peer session 之後改那邊的行為也跟著變 */
 $("lbMe").onclick    = function(){ openPg("me"); };
+$("lbGames").onclick = function(){ location.href = "games.html"; };   /* 遊戲目錄：11、台灣麻將（plan 0010） */
 $("lbRules").onclick = function(){ $("btnRules").click(); };
 $("lbPref").onclick  = function(){ $("btnPref").click(); };
 $("lbOut").onclick   = function(){ $("btnSignOut").click(); };

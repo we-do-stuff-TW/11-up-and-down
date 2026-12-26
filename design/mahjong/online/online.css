@@ -1,0 +1,23 @@
+/* 連線時牌桌上多出來的東西：頭像、代打、聊天字幕、倒數。做進遊戲時搬進 docs/mahjong/mahjong.css */
+.seat .av{display:grid;place-items:center;width:22px;height:22px;margin-left:-7px;border-radius:99px;text-decoration:none;font-size:11.5px;font-weight:600;color:var(--ink);background:oklch(1 0 0/.17)}
+.seat em{font-style:normal;font-size:12px;color:var(--ink-2)}.seat.bot .av{opacity:.55}.seat.on .av{margin-left:0}
+.talk{position:fixed;z-index:18;top:calc(62px + var(--sat));left:18px;display:flex;align-items:center;gap:8px;width:252px}
+.talk .lines{flex:1;min-width:0}.talk p{margin:0;font-size:14px;line-height:22px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.talk b{font-weight:600;margin-right:8px}.talk .new{color:var(--ink)}
+.talk button{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:99px;background:var(--smoke)}.talk svg{width:20px;height:20px}
+@media (max-width:760px){.talk{left:16px;width:calc(100vw - 28px)}}
+.act.timed::after{content:"";position:absolute;left:34px;bottom:5px;height:2px;border-radius:2px;width:calc((100% - 68px)*.62);background:var(--brass)}
+.act.timed{padding-bottom:13px}
+/* 電腦：點那顆，紀錄從字幕的位置往下打開，桌子不縮 */
+.pad{position:fixed;z-index:19;top:calc(60px + var(--sat));left:14px;width:316px;height:392px;display:flex;flex-direction:column;border-radius:20px;background:oklch(.19 .008 90);box-shadow:0 18px 50px rgb(0 0 0/.45);padding:14px}
+.pad button{all:unset;position:absolute;right:6px;top:6px;width:44px;height:44px;display:grid;place-items:center;color:var(--ink-2)}.pad svg{width:20px;height:20px}.pad div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}.pad small{font-size:12.5px;color:var(--ink-3);margin:7px 0 0 10px}.pad p{margin:0;align-self:flex-start;max-width:84%;padding:6px 12px 7px;border-radius:16px;background:oklch(.98 .012 92/.085);font-size:15px;line-height:1.45}.pad p.me{align-self:flex-end;background:oklch(.98 .012 92/.14)}
+.pad input{all:unset;box-sizing:border-box;margin-top:14px;height:44px;padding:0 18px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--hair);font-size:15px}.pad input::placeholder{color:var(--ink-3);opacity:1}
+/* 手機三家並排：名字、分數疊成兩行，一塊最寬三分之一，長名字截掉 */
+@media (max-width:760px){.seat{display:grid;grid-template-columns:auto auto auto;justify-content:start;height:44px;column-gap:7px;row-gap:0;align-content:center;padding:0 12px 0 11px;max-width:calc((100vw - 28px)/3);line-height:1.25}
+.seat .av{grid-row:1/3;margin:0;width:26px;height:26px;align-self:center}.seat b{grid-column:2/4;overflow:hidden;text-overflow:ellipsis;line-height:1.3}.seat i{line-height:1.3}.seat:not(.bot) i{grid-column:2/4}.seat em{font-size:12px;line-height:1.4}.seat em span{display:none}.seat.on::before{display:none}}
+/* 手機打字：桌子壓暗，紀錄和打字框貼著鍵盤（同 11 的 .ch-sheet） */
+.dim{position:fixed;inset:0;z-index:18;background:rgb(0 0 0/.5)}.kb{position:fixed;z-index:19;left:0;right:0;bottom:0;height:300px;background:#2b2b2e}
+@media (max-width:760px){.pad{top:auto;left:8px;right:8px;width:auto;bottom:308px;height:262px}}
+/* 乙：桌子變窄，兩側名牌移到牌的上方，不壓牌 */
+.narrow .seat:nth-child(2),.narrow .seat:nth-child(4){margin-top:-128px}.narrow #bScore{display:none}
+/* 手機打字時吃碰列要在鍵盤和聊天框上面，不然被鍵盤蓋住、倒數完就錯過 */
+@media (max-width:760px){body:has(.kb) .act{z-index:20;top:auto!important;bottom:578px!important}}

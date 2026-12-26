@@ -13,3 +13,6 @@ design/thanks/
 design/end/_tom.jpg
 # 註：docs/img/tom.jpg（收桌頒獎的 Thomas 頭像）2026-09-22 由 Francis 拍板進公開 repo，所以不在這裡。
 #     design/thanks/ 與 design/end/_tom.jpg 的原始檔照舊不進版控。
+
+# 麻將連線示範的原圖：shoot.ts 隨時拍得回來，index.html 已經把圖包在裡面
+design/mahjong/online/shots/
