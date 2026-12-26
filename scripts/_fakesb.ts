@@ -156,8 +156,13 @@ const SIG: Record<string, [string, string][]> = {
   touch_seen: [["p_code", "text"], ["p_pid", "text"]],     // 舊版伺服器用的（線上定義沒查到，測試裡的見 server_test）
   chat_say: [["p_code", "text"], ["p_pid", "text"], ["p_name", "text"], ["p_body", "text"], ["p_match", "int"]],
   chat_since: [["p_code", "text"], ["p_after", "bigint"], ["p_limit", "int"]],
+  mj_load: [["p_code", "text"]],
+  mj_commit: [["p_code", "text"], ["p_rev", "int"], ["p_patch", "jsonb"], ["p_pid", "text"], ["p_now", "bigint"], ["p_secret", "jsonb"], ["p_hands", "jsonb"]],
+  mj_seen: [["p_code", "text"], ["p_pid", "text"], ["p_now", "bigint"]],
+  mj_say: [["p_code", "text"], ["p_pid", "text"], ["p_name", "text"], ["p_body", "text"], ["p_match", "int"]],
+  mj_since: [["p_code", "text"], ["p_after", "bigint"], ["p_limit", "int"]],
 };
-const VOID = new Set(["game_seen", "touch_seen"]);
+const VOID = new Set(["game_seen", "touch_seen", "mj_seen"]);
 
 async function rpc(fn: string, args: Row) {
   const sig = SIG[fn];

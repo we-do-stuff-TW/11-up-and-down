@@ -54,8 +54,12 @@ CDP 的 `Runtime.evaluate` 只碰得到 `window.UD`。
 ```
 docs/login.html                登入頁（Google）
 docs/index.html                前端（單檔，無建置流程）
+docs/games.html                遊戲目錄（11 大廳底列「換遊戲」）
+docs/mahjong/                  台灣麻將：engine.js 規則、veil.js 遮牌（每個座位只看得到自己的）、net.js 連線、online.js 照伺服器演、
+                               table.js 牌桌、game.js 流程與介面、lobby.js 大廳與房間、chat.js 聊天；stage11.js／room11.css 由腳本從 index.html 抄
 docs/cards/                    J／Q／K 十二張人像（CC0 英式宮廷牌，已裁切重新配色；來源見裡面的 README）
 supabase/functions/game/       牌局伺服器：發牌、驗證出牌、規則、AI
+supabase/functions/mahjong/    麻將伺服器（engine.js／veil.js 由 scripts/mahjong_sync.py 從 docs/mahjong/ 複製，部署前跑一次）
 supabase/migrations/           資料表與 RLS
 scripts/                       測試與一次性的設定指令（見下面〈測試〉）
 ```
@@ -76,6 +80,16 @@ deno run -A          scripts/i18n_scan.ts      # 英文版有沒有殘留中文�
 deno run --allow-net supabase/functions/game/auth_test.ts   # 登入的簽章驗證
 deno run -A          scripts/server_test.ts     # 伺服器那一步：真的 index.ts＋真的 Postgres（PGlite），多人同時按的撞法
 deno run -A          scripts/toast_probe.ts     # 不是測試：重演 rooms 那一列哪一局開始把座位存到列外（issue 0004）
+
+# 台灣麻將
+node                 scripts/mahjong_test.mjs   # 規則與台數
+node                 scripts/mahjong_veil_test.mjs 200  # 四個座位各看 N 局：看不到的都沒漏、補出來的桌面跟引擎一樣
+python3              scripts/mahjong_sync.py --check    # 伺服器那份規則、金鑰、supabase-js 版本跟網頁一致
+python3              scripts/mahjong_pull.py --check    # 書房、大廳與房間的樣式跟 11 一致
+deno run -A          scripts/mahjong_server_test.ts     # 真的伺服器程式＋真的 Postgres（ONLY=3,5 只跑那幾段，可以九段同時開）
+deno run -A          scripts/mahjong_play.ts match      # 真瀏覽器：一個人打（另有 resume／panels／reduced）
+deno run -A          scripts/mahjong_stress.ts          # 壓力測試：很多張四人桌、各種斷線與掉封包，輪到你一定出得了牌
+deno run -A          scripts/mahjong_net_play.ts        # 四個真瀏覽器從開桌打到打完，中間重新整理、斷網、離開
 ```
 
 前兩支**不改也不需要任何產品程式配合**：它們照區段標記把「純計算」那一段從

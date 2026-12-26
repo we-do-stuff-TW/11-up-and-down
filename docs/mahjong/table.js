@@ -17,6 +17,7 @@ import * as X from "./stage11.js";
 import { drawFace, FACE_W, FACE_H } from "./faces.js";
 import { GLYPH } from "./glyphs.js";
 import { kindOf, isFlower } from "./engine.js";
+import { swapIds } from "./veil.js";
 
 export const U = .36;
 export const TW = 1, TH = 1.34, TD = .84;             /* 台灣牌 36 號的比例：寬 : 高 : 厚 */
@@ -43,7 +44,9 @@ const SEATQ = [0, 1, 2, 3].map(r => qOf(0, r * Q, 0));
 let clk = 0, rate = 1, lastT = 0;
 const later = [];
 export const after = (ms, fn) => { later.push({t:clk + ms, fn}); wake(); };
-export const wait = ms => new Promise(r => after(ms, r));
+/* era：桌面整個換掉就加一（cut）。舊桌面上還在等的那一段，等到了也不准醒來繼續演 */
+let era = 0;
+export const wait = ms => { const mine = era; return new Promise(r => after(ms, () => { if(mine === era) r(); })); };
 export const setRate = r => { rate = r; };
 const E = {
   out:t => 1 - Math.pow(1 - t, 3), io:t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2, in2:t => t * t,
@@ -51,7 +54,7 @@ const E = {
   back:t => { const c = 1.1, u = t - 1; return 1 + (c + 1) * u*u*u + c * u*u; }
 };
 const anims = [];                                       /* 不是牌的東西（鏡頭、骰盅、燈） */
-export function anim(dur, fn, o){ o = o || {}; return new Promise(r => { anims.push({t0:clk + (o.delay || 0), dur:Math.max(1, dur), fn, ease:o.ease || E.out, r}); wake(); }); }
+export function anim(dur, fn, o){ o = o || {}; return new Promise(r => { anims.push({t0:clk + (o.delay || 0), dur:Math.max(1, dur), fn, ease:o.ease || E.out, r, keep:o.keep}); wake(); }); }
 function wake(){ if(S) S.dirty = Math.max(S.dirty, 2); }
 
 /* ================= 牌 ================= */
@@ -431,12 +434,26 @@ function insertDrawn(r){
   if(r === 0){ D.hand[0].push(d); D.hand[0].sort(order); }
   else D.hand[r].splice(Math.floor((jit(d, 20) * .5 + .5) * (D.hand[r].length + 1)), 0, d);
 }
+/* 兩張蓋著的牌對調編號：連位置、還沒走完的路、亮不亮一起換，畫面上看不出來。
+   連線時別人的牌本來就不知道是哪一張，先隨便擺；翻開來那一刻才把真的那張換到那個位置（veil.js uncover） */
+export function swap(a, b){
+  if(a === b) return; swapIds(D, a, b); const x = T(a), y = T(b);
+  for(const k of ["p", "q", "s", "seg", "goal", "lift", "want", "lv", "glow", "wglow", "dim", "wdim"]){ const v = x[k]; x[k] = y[k]; y[k] = v; }
+  S.moved.add(x); S.moved.add(y); wake();
+}
 const isHand = (r, id) => D.hand[r].indexOf(id);
 function pull(r, id){ if(D.drawn[r] === id){ D.drawn[r] = null; return true; } const i = isHand(r, id); if(i >= 0) D.hand[r].splice(i, 1); return false; }
 
+/* 桌面要整個換掉了：還沒演完的那一段到此為止。讓它繼續的話，後半段會改到新的桌面上——
+   牌跑到別的位子、兩件事疊在一起演。零件直接到終點：骰子落地、收牌的洞關上、畫面亮回來 */
+function cut(){
+  era++; later.length = 0; for(const a of anims.splice(0)) if(a.keep) anims.push(a); else a.fn(1);
+  S.hole.visible = S.post.visible = false; S.con.position.y = 0; for(const m of S.slots) m.visible = false; S.canvas.style.opacity = "";
+}
+
 /* ================= 開一局 ================= */
 export async function newHand(G, o){
-  o = o || {};
+  o = o || {}; cut();
   const first = !D;
   /* 收牌：中央升起、桌上的牌往洞裡推 */
   const calm = REDUCED && !o.instant, cv = S.canvas;
@@ -458,7 +475,7 @@ export async function newHand(G, o){
 }
 /* 回到打到一半的牌：不演，直接擺成那個樣子 */
 export function restore(G){
-  undim(); const sum = G.dice[0] + G.dice[1] + G.dice[2], door = (G.dealer + sum - 1) % 4;
+  cut(); undim(); const sum = G.dice[0] + G.dice[1] + G.dice[2], door = (G.dealer + sum - 1) % 4;
   D = {wall:G.wall.slice(), start:(((4 - door) % 4) * 18 + sum) % 72, head:G.head, tail:G.tail, hand:[[], [], [], []], drawn:[null, null, null, null], melds:G.p.map(P => P.melds.map(m => m.tiles.slice())), flowers:G.p.map(P => P.flowers.slice()), river:G.p.map(P => P.river.slice()), last:G.claims && !G.claims.rob ? G.claims.id : null, dealer:G.dealer};
   for(let i = G.head; i < G.tail; i++) T(G.wall[i]).put(wallPose(i, i === G.tail - 1 && !(i & 1) ? 0 : undefined));
   G.p.forEach((P, r) => {
@@ -624,6 +641,8 @@ async function over(res){
     const r = w.seat; call(r, "胡", true); snd("win", r); if(w.id !== undefined && w.id !== null && !w.self) T(w.id).wglow = 1;
     await wait(380);
     if(D.drawn[r] !== null && !w.self) insertDrawn(r);
+    /* 別家的牌一路都是背對我們的，推倒之前先照順序換好，攤開來才讀得懂 */
+    if(r){ const now = D.hand[r]; now.slice().sort(order).forEach((id, k) => swap(now[k], id)); }
     const h = D.hand[r], n = h.length, mid = (n - 1) / 2, s = r ? 1 : S.hs, dz = r ? HAND_Z[r] : S.mz;
     h.forEach((id, k) => { const g = r ? flat(r, (k - mid) * STEP - .7, HAND_Z[r] - .1, 0, jit(id, 30) * .012) : myFlat(k, n); T(id).go(g, {delay:Math.abs(k - mid) * 26, dur:260, ease:E.in2, end:k % 3 ? null : () => snd("fall", r, .7)}); }); void s; void dz;
     if(w.tile !== null && w.id !== undefined){
@@ -665,7 +684,7 @@ function writeTile(t){
 const BR = new THREE.Color(0xffc766), DIMC = new THREE.Color(0xb3a684), BLK = new THREE.Color(0x15120c), cc = new THREE.Color();
 let onFrame = null; export const setOnFrame = f => { onFrame = f; };
 function frame(t){
-  if(!S) return;
+  if(!S || S.doze){ lastT = 0; return; }
   const prev = X.FX.rafT; X.FX.rafT = t; X.fxPoll(t);
   const dt = Math.min(500, lastT ? t - lastT : 16); lastT = t; clk += dt * rate;
   let live = false;
@@ -726,7 +745,7 @@ function rackFit(){
 /* 尺寸變了：手牌、名牌的位置跟著重擺，正在飛的牌讓它飛完 */
 function reseat(){ for(let r = 0; r < 4; r++){ D.hand[r].forEach((id, k) => { const t = T(id); if(!t.busy) t.put(handPose(r, k, 0, false)); }); const d = D.drawn[r]; if(d !== null && !T(d).busy) T(d).put(handPose(r, D.hand[r].length, 0, true)); D.river[r].forEach((id, n) => { if(!T(id).busy) T(id).put(riverPose(r, n, id)); }); } placeMarker(D.dealer, true); }
 /* 開場：鏡頭從高處落到座位上 */
-export function arrive(){ if(REDUCED) return Promise.resolve(); const h = S.home, el1 = Math.min(1.45, S.el + .5); return anim(1700, k => aim(h.d * (1.32 - .32 * k), h.cv, el1 + (S.el - el1) * k, 0), {ease:E.io}); }
+export function arrive(){ if(REDUCED) return Promise.resolve(); const h = S.home, el1 = Math.min(1.45, S.el + .5); return anim(1700, k => aim(h.d * (1.32 - .32 * k), h.cv, el1 + (S.el - el1) * k, 0), {ease:E.io, keep:true}); }
 
 /* ================= 給介面用的 ================= */
 const pv = V();
@@ -748,6 +767,8 @@ export function pick(x, y, pad){
   }
   return best;
 }
+/* 整頁被大廳蓋住的時候不要算圖：看不到的壁爐一樣吃電 */
+export function doze(on){ if(!S) return; S.doze = on; if(!on) S.dirty = 4; }
 export const busy = () => anims.length > 0 || S.tiles.some(t => t.busy);
 export const fps = () => X.FX;
 export function setFx(v){ X.FX.tier = v; X.fxBuild(); S.dirty = 4; }

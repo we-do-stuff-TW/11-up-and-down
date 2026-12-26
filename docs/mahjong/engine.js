@@ -266,11 +266,17 @@ export function newMatch(cfg){
 }
 /* 一局。牌牆是一條 144 張的帶子：從 head 往後摸、從 tail 往前補。
    wall[i] 的實體位置由畫面層照 start（開門的那一墩）換算，引擎只管順序。 */
-export function startHand(M){
-  const r = rng(M.seed * 7919 + M.hand * 104729 + 17);
-  const wall = Array.from({length:144}, (_, i) => i);
-  for(let i = 143; i > 0; i--){ const j = Math.floor(r() * (i + 1)); const t = wall[i]; wall[i] = wall[j]; wall[j] = t; }
-  const dice = [1 + Math.floor(r() * 6), 1 + Math.floor(r() * 6), 1 + Math.floor(r() * 6)];
+/* set：外面洗好的 {wall, dice}。連線時伺服器用 crypto 亂數洗了傳進來——
+   種子只有十億種，看得到自己十六張牌的人把種子試過一輪就能算出整副牌，所以連線的那一場沒有種子。 */
+export function startHand(M, set){
+  let wall, dice;
+  if(set){ wall = set.wall.slice(); dice = set.dice.slice(); }
+  else{
+    const r = rng(M.seed * 7919 + M.hand * 104729 + 17);
+    wall = Array.from({length:144}, (_, i) => i);
+    for(let i = 143; i > 0; i--){ const j = Math.floor(r() * (i + 1)); const t = wall[i]; wall[i] = wall[j]; wall[j] = t; }
+    dice = [1 + Math.floor(r() * 6), 1 + Math.floor(r() * 6), 1 + Math.floor(r() * 6)];
+  }
   const G = {
     wall, head:0, tail:144, dice, dealer:M.dealer, streak:M.streak, round:M.round, hand:M.hand,
     p:[0, 1, 2, 3].map(() => ({hand:[], melds:[], flowers:[], river:[], pass:[], drew:null})),

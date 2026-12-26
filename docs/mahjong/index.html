@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>台灣麻將</title>
-<meta name="description" content="台灣十六張麻將。一張立體牌桌，你和三位牌搭子。">
+<meta name="description" content="台灣十六張麻將。一張立體牌桌，自己打，或開一桌找朋友。">
 <meta name="theme-color" content="#131619">
 <!-- 版本跟 docs/index.html 的那張表要一致：stage11.js 是從那裡抄來的 -->
 <script type="importmap">
@@ -15,9 +15,15 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap">
+<!-- 字型不准擋路：樣式表卡著不回的時候，後面的程式一行都不會跑，整頁只剩沒反應的畫面。先當列印用的載，到了再換 -->
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap">
+<link rel="stylesheet" href="room11.css">
 <link rel="stylesheet" href="mahjong.css">
+<link rel="stylesheet" href="lobby.css">
+<link rel="stylesheet" href="chat.css">
+<!-- 版本跟 docs/index.html 一致。載不到也能一個人打（game.js 看 window.supabase 在不在） -->
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
 </head>
 <body>
 <main class="table" id="table"><canvas id="stage" aria-label="麻將桌" role="img"></canvas></main>
@@ -26,8 +32,8 @@
 <div class="calls" id="calls" aria-hidden="true"></div>
 
 <header class="bar" id="bar" hidden>
-  <a class="back" id="back" href="../games.html" aria-label="回遊戲目錄"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
-  <div class="now"><b id="nowHand"></b><span id="nowStreak"></span><span class="left">剩 <i id="nowLeft"></i></span></div>
+  <button class="back" id="back" aria-label="離開牌桌"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="now"><b id="nowHand"></b><span id="nowStreak"></span><span class="left">剩 <i id="nowLeft"></i></span><span class="off" id="nowNet" hidden>連不上</span></div>
   <nav class="tools"><button class="btn" id="bScore">計分</button><button class="btn" id="bPref">設定</button><button class="btn" id="bRules">規則</button></nav>
 </header>
 
@@ -35,7 +41,7 @@
 <div class="act" id="act" hidden></div>
 
 <section class="start" id="start" hidden>
-  <a class="back" href="../games.html" aria-label="回遊戲目錄"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <button class="back" id="startBack" aria-label="回大廳"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
   <h1>台灣麻將</h1>
   <div class="pick" id="pick"></div>
   <div class="go"><button class="big" id="go">坐下</button><button class="lnk" id="resume" hidden>重新開始</button></div>

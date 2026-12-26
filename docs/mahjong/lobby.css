@@ -1,0 +1,175 @@
+/* 台灣麻將 — 大廳與房間。長相是 11 的（room11.css 從那邊抄來，不要改它），這裡只寫麻將不一樣的地方。
+   載入順序：room11 → mahjong → lobby。每一條前面都掛 .lobby 或 .room：
+   room11 的手機那一段寫在它自己的最後面，不加重一級的話，這裡的電腦值會反過來蓋掉它的手機值 */
+
+/* ---- 地 ----
+   石板灰＋七層光暈，照 11 的 body 與 body::before。鋪在頁面底下一層、不鋪在大廳或房間自己身上：
+   兩頁進場都是淡進來，底跟著淡的話，大廳換到房間那一下會透出後面的牌桌 */
+body:is(.in-lobby,.in-room)::before{content:"";position:fixed;inset:0;z-index:49;pointer-events:none;background:
+  radial-gradient(circle at 18% 6%,rgba(255,255,255,.050),transparent 9%),
+  radial-gradient(circle at 42% 11%,rgba(255,255,255,.038),transparent 11%),
+  radial-gradient(circle at 24% 27%,rgba(255,255,255,.046),transparent 12%),
+  radial-gradient(circle at 63% 38%,rgba(255,255,255,.042),transparent 15%),
+  radial-gradient(circle at 48% 62%,rgba(255,255,255,.040),transparent 11%),
+  radial-gradient(circle at 89% 78%,rgba(255,255,255,.052),transparent 13%),
+  radial-gradient(circle at 58% 92%,rgba(255,255,255,.062),transparent 18%),
+  radial-gradient(125% 95% at 50% 14% in oklab,var(--glow) 0%,var(--felt) 58%,var(--felt-deep) 100%),var(--felt-deep)}
+/* 後面的牌桌看不到也不能走得到：不藏的話 Tab 會走進被蓋住的「計分」「坐下」。
+   用 visibility 不用 display：display:none 的畫布量起來是 0×0，回到牌桌時會停在錯的尺寸（11 的 closeRoom 踩過） */
+body:is(.in-lobby,.in-room)>:is(.table,.seats,.calls,.bar,.wait,.act,.start,.res){visibility:hidden}
+.lobby,.room{font-size:14px;line-height:1.5}
+:is(.lobby,.room,.rm-edit):focus{outline:0}
+.lobby :is(h1,h2),.room :is(h1,h2){margin:0;text-wrap:balance}
+.lobby .mk,.room .mk{font-family:var(--serif);font-weight:700;letter-spacing:.06em}
+/* mahjong.css 的焦點框會順手把圓角改成 8px，膠囊鈕按 Tab 走到時會變方 */
+.lobby .lb-enter:focus-visible,.room :is(.rm-go,.rm-copy,.rm-ghost,.rm-id,.rm-done):focus-visible{border-radius:99px}
+
+/* ================= 大廳 ================= */
+.lobby{justify-content:safe center;overflow-y:auto;overscroll-behavior:contain;padding-top:calc(34px + var(--sat));padding-left:calc(clamp(18px,4vw,40px) + var(--sal));padding-right:calc(clamp(18px,4vw,40px) + var(--sar))}
+.lobby>*{flex:none}
+.lobby .lb-mark{top:calc(30px + var(--sat))}
+.lobby .lb-mark b{font-size:25px}
+.lobby .lb-me{top:calc(28px + var(--sat));right:calc(32px + var(--sar))}
+.lobby .lb-row .lb-av{width:30px;height:30px}
+.lobby .lb-stat{min-height:18px;font-size:12px;color:var(--ink-2)}
+.lobby .lb-ask{margin-bottom:30px}
+.lobby .lb-code #lcIn{user-select:text;-webkit-user-select:text}
+/* 房號四格：撲克牌換成麻將牌的比例與綠底 */
+.lobby .lb-cell{width:80px;height:107px;border-radius:11px}
+.lobby .lb-cell::before{display:none}
+.lobby .lb-cell.filled{background:linear-gradient(#fffdf6,#f8f1df);box-shadow:inset 0 1px 0 #fff,0 3px 0 #d9cfb8,0 7px 0 #0c6b49,0 14px 24px rgb(0 0 0/.36)}
+/* 錯誤那行站在「進去」跟「或者」中間本來就有的 40px 裡，出現時整頁不會跳 */
+.lobby .lb-err{margin:10px 0 -30px;font-size:13px;line-height:20px}
+.lobby .lb-or{font-size:13px;color:var(--ink-2)}
+.lobby .lb-ft{font-size:13px;color:var(--ink-2)}
+.lobby .lb-ft a{padding:6px 2px;transition:color .18s}
+.lobby .lb-ft button:disabled{opacity:.4;cursor:default}
+
+/* ================= 房間 ================= */
+.room .rm-top{padding:calc(22px + var(--sat)) calc(clamp(22px,2.6vw,36px) + var(--sar)) 0 calc(clamp(22px,2.6vw,36px) + var(--sal))}
+.room .rm-mk b{font-size:19px}
+.room .rm-ghost{font-size:13px;color:var(--ink-2)}
+.room .rm-id :is(img,.disc){width:26px;height:26px;border-radius:99px;object-fit:cover}
+.room .rm-lost{font-size:13px;color:var(--bad);white-space:nowrap}
+
+/* ---- 桌子是方的 ----
+   邊長算出來的：放得下 414 就 414，視窗窄了先縮桌子，兩邊至少留得下頭像加幾個字。位子與刻度都從 --d 算，不必量畫面 */
+.room .rm-dia{width:var(--d);height:var(--d)}
+.room .rm-ring{border-radius:38px;background:radial-gradient(90% 90% at 50% 46% in oklab,oklch(1 0 0/.028),transparent 76%)}
+.room .rm-ring::after{border-radius:30px}
+.room .rm-code{font-size:min(84px,calc(var(--d)*.203))}
+.room .rm-mid .cap{font-size:12px;letter-spacing:.08em;color:var(--ink-2)}
+.room .rm-tick{--h:calc(var(--d)/2)}
+.room .k0{--x:0px;--y:var(--h);--r:90deg}.room .k1{--x:var(--h);--y:0px;--r:0deg}.room .k2{--x:0px;--y:calc(var(--h)*-1);--r:90deg}.room .k3{--x:calc(var(--h)*-1);--y:0px;--r:0deg}
+.room .rm-seat{display:contents}
+/* mahjong.css 的 .t 是一張小牌（牌底、綠邊、寬高比），這裡的 .t 是名字那兩行字，撞名了：把小牌的樣子全部洗掉 */
+.room :is(.rm-p,.rm-slot) .t{width:auto;aspect-ratio:auto;margin:0;border-radius:0;background:none;box-shadow:none}
+.room :is(.rm-p,.rm-slot) .t>span{position:relative;font-size:12px;letter-spacing:.08em;color:var(--ink-2)}
+.room .rm-p .t b{line-height:1.2}
+.room .rm-slot{opacity:1;transition:scale .18s var(--e-out)}
+.room .rm-slot .t b{color:var(--ink-2)}
+/* 抄來的樣式有幾處小於 12px */
+.room .rm-copy{font-size:12px}
+.room .rm-slot .ai{white-space:nowrap;color:var(--brass-2)}
+.room .rm-slot .hold{transition:opacity .18s}
+.room button.rm-slot:is(:hover,:active,:focus-visible) .hold{opacity:0}
+.room button.rm-slot:is(:active,:focus-visible) .ai{opacity:1}
+.room button.rm-slot:active{scale:.96;transition-duration:.07s}
+/* 送出去還沒回來 */
+.room [aria-disabled=true]{opacity:.45;cursor:default}
+.room .rm-go[aria-disabled=true]{opacity:.34;box-shadow:inset 0 1px 0 oklch(1 0 0/.4),0 1px 3px rgba(0,0,0,.24)}
+.room .rm-kick{font-size:12px;letter-spacing:.04em;line-height:1;color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:4px;white-space:nowrap}
+.room .rm-kick::before{content:"";position:absolute;inset:-14px -10px}
+.room .rm-p .rm-kick:focus-visible{opacity:1}
+.room .rm-kick:active{color:var(--bad)}
+@media (hover:none),(pointer:coarse){.room .rm-p .rm-kick{opacity:1}.room .rm-p .rm-kick[aria-disabled=true]{opacity:.45}}
+@media (min-width:761px){
+  .room .rm-plan{container-type:size}
+  .room .rm-dia{--d:clamp(120px,min(100cqw - 300px,100cqh - 140px),414px)}
+  /* 上下兩家以刻度為中心；左右兩家的頭像貼著刻度外 33px，名字往外長——照中心排的話，十個字的名字會壓進桌子裡 */
+  .room .s0{--x:0px;--y:calc(var(--d)/2 + 46px)}.room .s2{--x:0px;--y:calc(var(--d)/-2 - 46px)}
+  .room .s1{translate:calc(var(--d)/2 + 33px) -50%}.room .s3{translate:calc(-100% - var(--d)/2 - 33px) -50%}
+  .room :is(.s1,.s3) .t b{max-width:max(56px,calc((100cqw - var(--d))/2 - 51px));overflow:hidden;text-overflow:ellipsis}
+  /* 移除不佔位置：滑過去才出現的東西佔著空間，沒滑的時候名字看起來是歪的 */
+  .room .rm-p .t>span{width:max-content}.room .rm-p.l .t>span{align-self:flex-end}
+  .room .rm-kick{position:absolute;left:100%;top:50%;translate:0 -50%;margin:0 0 0 4px}
+  .room .l .rm-kick{left:auto;right:100%;margin:0 4px 0 0}
+}
+
+/* ---- 右欄 ---- */
+.room .rm-sheet{padding-right:calc(34px + var(--sar))}
+.room .rm-hd{margin-bottom:14px}
+.room .rm-lnk{font-size:13px;color:var(--ink-2)}
+.room .rm-by{font-size:12px;letter-spacing:.08em;color:var(--ink-2)}
+.room :is(.rm-sect>.cap,.rm-ebd>.cap){font-size:12px;letter-spacing:.08em;color:var(--ink-2)}
+.room .rm-r .k{font-size:13px;color:var(--ink-2)}
+.room .rm-r .v{font-variant-numeric:tabular-nums}
+.room .rm-err{margin:0;padding-top:12px;font-size:13px;line-height:1.5}
+.room .rm-err+.rm-go{margin-top:10px}
+/* 沒有人可以聊的時候，「開始」也站在欄底，朋友一進來不會跳 */
+@media (min-width:761px){.room .rm-sheet:not(.has-chat) .rm-part:last-child>:first-child{margin-top:auto}}
+
+/* ---- 設定側窗 ---- */
+.room .rm-f>label,.room .rm-ch{color:var(--ink-2)}
+.room .rm-ch[aria-pressed=true]{color:var(--ink)}
+.room .rm-ebd{padding-bottom:12px}
+.room .rm-ebd .rm-err{text-align:left}
+
+/* ================= 手機 ================= */
+@media (max-width:760px){
+  .lobby{padding:calc(18px + var(--sat)) 16px calc(26px + var(--sab));justify-content:flex-start}
+  .lobby .lb-mark{translate:none}
+  .lobby .lb-ask{margin-top:auto;padding-top:24px}
+  .lobby .lb-cell{width:66px;height:88px}
+
+  .room .rm-top{padding:calc(14px + var(--sat)) 16px 0;gap:12px}
+  .room .rm-right{gap:6px}
+  .room .rm-plan{padding-top:80px;padding-bottom:82px}
+  /* 393 寬剛好 204；再窄就縮桌子，兩邊的名字才不會被螢幕切掉 */
+  .room .rm-dia{--d:min(204px,calc(100vw - 187px))}
+  .room .rm-ring{border-radius:26px}.room .rm-ring::after{border-radius:20px}
+  .room .rm-code{font-size:min(41px,calc(var(--d)*.201))}
+  .room .s0{--x:0px;--y:calc(var(--d)/2 + 44px)}.room .s1{--x:calc(var(--d)/2 + 50px);--y:0px}.room .s2{--x:0px;--y:calc(var(--d)/-2 - 42px)}.room .s3{--x:calc(var(--d)/-2 - 50px);--y:0px}
+  /* 左右兩家的名字量到螢幕邊；上下兩家旁邊是空的，十個字放得下就不切 */
+  .room .rm-p .t b{max-width:200px;overflow:hidden;text-overflow:ellipsis}.room :is(.s1,.s3) .t b{max-width:78px}
+  .room .rm-kick{position:relative;padding:3px 0;margin-left:6px}
+  /* 右欄在手機上不是自己捲的那一層（捲的是 .rm-body）：留著 overflow 的話，「開始」的光暈在欄底被一刀切掉，黏底也不會動 */
+  .room .rm-sheet{overflow:visible;margin-top:0;padding-top:14px;padding-right:16px}
+  .room .rm-hd{margin-bottom:6px}.room .rm-sect{margin-bottom:8px}
+  /* 螢幕矮的手機「開始」要黏著底。錯誤那行跟著它一起黏，不然會被它蓋住。聊天列連淡出蓋著最底下 140px，要黏在它上面 */
+  .room #rmFoot:has(.rm-go){display:block;position:sticky;bottom:calc(10px + var(--sab));z-index:3}
+  .room.has-chat #rmFoot:has(.rm-go){bottom:calc(140px + var(--sab))}
+  .room .rm-go{position:static;margin-top:0}
+  .room .rm-slot .t b{font-size:12px}
+  /* 黏著的「開始」自己帶底色：底下的規則淡掉，不從兩旁露出半個字 */
+  .room #rmFoot:has(.rm-go)::before{content:"";position:absolute;inset:-26px -16px -30px;z-index:-1;pointer-events:none;background:linear-gradient(transparent,var(--felt-deep) 24px)}
+  .room #rmFoot .rm-err{width:fit-content;margin:8px auto 0;padding:6px 14px;border-radius:99px;background:var(--felt-deep)}
+  .room .rm-ebd{padding-bottom:calc(16px + var(--sab))}
+  .room .rm-f>label{width:40px}.room .rm-ch{padding-inline:5px}.room .rm-ch::after{left:5px;right:5px}
+}
+
+/* ================= 矮螢幕（手機橫拿） ================= */
+@media (max-height:560px) and (min-width:761px){
+  .lobby{padding-top:calc(58px + var(--sat));padding-bottom:calc(12px + var(--sab))}
+  .lobby .lb-mark{top:calc(18px + var(--sat))}.lobby .lb-me{top:calc(14px + var(--sat));gap:5px}
+  .lobby .lb-ask{font-size:26px;margin-bottom:14px}
+  .lobby .lb-code{margin-bottom:18px}.lobby .lb-cell{width:54px;height:72px;border-radius:8px;font-size:30px}.lobby .lb-cell.on::after{height:32px}
+  .lobby .lb-enter{padding-block:10px}.lobby .lb-or{margin:32px 0 6px}.lobby .lb-err{margin:6px 0 -26px}.lobby .lb-al{font-size:24px}.lobby .lb-ft{margin-top:12px}
+  .room .rm-top{padding-top:calc(10px + var(--sat))}
+  .room .rm-plan{padding:4px 24px 12px}.room .rm-sheet{width:320px;padding-block:12px calc(14px + var(--sab));padding-left:24px}
+  .room :is(.s1,.s3) .t b{max-width:max(56px,calc((100cqw - var(--d))/2 - 67px))}
+  .room .rm-mid{gap:5px}.room .rm-ring{border-radius:22px}.room .rm-ring::after{border-radius:16px;inset:6px}
+  .room .rm-hd{margin-bottom:8px}.room .rm-sect{margin-bottom:20px}.room .rm-r{padding:4px 0}.room .rm-go{margin-top:10px;padding-block:11px}
+  .room .rm-edit{top:calc(48px + var(--sat));right:calc(12px + var(--sar));max-height:calc(100dvh - 60px)}
+}
+
+/* ================= 手指按的 =================
+   字小、鈕矮，熱區用透明的一層往上下撐到 44，長相不變。相鄰的只往上下撐，不重疊 */
+@media (hover:none),(pointer:coarse){
+  .lobby .lb-ft :is(a,button),.room :is(.rm-ghost,.rm-id,.rm-lnk,.rm-ch,.rm-done){position:relative}
+  .lobby .lb-ft :is(a,button)::before{content:"";position:absolute;inset:-8px -6px}
+  .room :is(.rm-ghost,.rm-id,.rm-lnk,.rm-ch,.rm-done)::before{content:"";position:absolute;inset:-10px -3px}
+  .room .rm-lnk::before{inset:-9px -8px}
+  .lobby .lb-al{padding-block:8px 12px}
+}
+@media (prefers-reduced-motion:reduce){.room button.rm-slot:active{scale:none}}

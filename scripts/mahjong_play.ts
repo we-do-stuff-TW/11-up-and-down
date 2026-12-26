@@ -21,7 +21,7 @@ if (what === "match" || what === "reduced") {
 if (what === "resume") {
   // 牌局用固定種子：隨機的話，剛好打完的那一局會讓「輪到我」永遠等不到
   const snap = "JSON.stringify([MJ.G.p,MJ.G.head,MJ.G.tail,MJ.G.phase,MJ.M.scores])", step = (smart: boolean) => (p: Page) => p.eval(smart ? "(()=>{const m=MJ.mine;m.answer(MJ.E.think(MJ.G,0))})()" : "(()=>{const m=MJ.mine;m.answer(m.own?{t:'discard',id:MJ.G.p[0].hand[0]}:{t:'pass'})})()");
-  const back = async (p: Page) => { await p.go("/mahjong/"); await p.until("window.MJ", "重開"); ok(await p.eval("document.getElementById('go').textContent==='回到牌桌'"), "重新整理後給「回到牌桌」"); };
+  const back = async (p: Page) => { await p.go("/mahjong/"); await p.until("window.MJ&&!document.getElementById('start').hidden", "重開"); ok(await p.eval("document.getElementById('go').textContent==='回到牌桌'"), "重新整理後給「回到牌桌」"); };
   const mid = async () => { const p = await Page.start(), go = step(false);
     try {
       await p.go("/mahjong/?seed=9&rate=20"); await p.until("window.MJ&&MJ.G", "開頁");

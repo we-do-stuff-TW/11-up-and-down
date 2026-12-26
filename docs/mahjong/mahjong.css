@@ -5,6 +5,10 @@
   --brass:oklch(.845 .128 84);--brass-2:oklch(.760 .112 84);--brass-soft:oklch(.845 .128 84 / .16);
   --good:oklch(.800 .125 156);--bad:oklch(.745 .135 32);
   --smoke:oklch(.17 .008 90 / .74);
+  /* 大廳與房間（room11.css）用的那幾個：值照 11 的 :root */
+  --felt:oklch(.285 .0098 250);--felt-deep:oklch(.197 .0078 250);--glow:oklch(.400 .0137 250);--foil-2:#c4a15a;
+  --glass:oklch(.98 .012 92 / .085);--glass-edge:oklch(1 0 0 / .20);--glass-lip:oklch(1 0 0 / .34);
+  --card:#fffdf6;--card-2:#f8f1df;--card-ink:#1a1714;--sh-1:0 1px 2px rgb(0 0 0/.34),0 6px 16px rgb(0 0 0/.30);--sh-glass:0 1px 1px rgb(0 0 0/.20),0 10px 30px rgb(0 0 0/.34);
   --tile:#fbf6ea;--tile-side:#d9cfb8;--tile-back:#0c6b49;
   --e-out:cubic-bezier(.16,1,.3,1);--e-std:cubic-bezier(.23,1,.32,1);
   --serif:"Noto Serif TC","Songti TC",serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
@@ -45,6 +49,14 @@ a{color:inherit;text-decoration:none}
 .seat.on b{color:var(--brass)}
 .seat.on::before{content:"";width:6px;height:6px;border-radius:9px;background:var(--brass);margin-right:-2px}
 
+/* 連線：頭像、斷線的人由電腦代打 */
+.seat .av{display:grid;place-items:center;flex:none;width:22px;height:22px;margin-left:-7px;overflow:hidden;border-radius:99px;text-decoration:none;font-size:11.5px;font-weight:600;color:var(--ink);background:oklch(1 0 0/.17)}
+.seat .av img{width:100%;height:100%;object-fit:cover}
+.seat em{font-style:normal;font-size:12px;color:var(--ink-2)}
+.seat.bot .av{opacity:.55}
+.seat.on .av{margin-left:0}
+.now .off{color:var(--bad)}
+
 /* ---- 喊牌：毛筆字，冒出來、停一下、收掉 ---- */
 .call{position:fixed;left:0;top:0;z-index:15;width:0;height:0;pointer-events:none}
 .call svg{position:absolute;width:var(--s);height:var(--s);left:calc(var(--s)/-2);top:calc(var(--s)/-2);overflow:visible;fill:#fff6df;stroke:#fff6df;filter:drop-shadow(0 2px 3px rgb(0 0 0/.55)) drop-shadow(0 10px 26px rgb(0 0 0/.55));animation:call .92s linear both}
@@ -65,6 +77,10 @@ body:has(.res:not([hidden])) :is(.seats,.bar){opacity:0;pointer-events:none}
 @media (hover:hover){.act button:not(.main):hover{background:oklch(1 0 0/.1);color:var(--ink)}.act button.main:hover{background:var(--brass)}}
 .act .what{margin:0 8px 0 12px}
 .act .set{display:flex;gap:3px;padding:0 14px}
+/* 連線時吃碰有時間：底下一條線慢慢縮短。--from 是打開那一刻還剩幾成 */
+.act.timed{padding-bottom:13px}
+.act.timed::after{content:"";position:absolute;left:34px;right:34px;bottom:5px;height:2px;border-radius:2px;background:var(--brass);transform-origin:0 50%;animation:fuse var(--dur,10s) linear both}
+@keyframes fuse{from{transform:scaleX(var(--from,1))}to{transform:scaleX(0)}}
 /* 小牌：畫面上所有平面的牌都用這一種 */
 .t{display:block;flex:none;width:var(--w,30px);aspect-ratio:100/134;border-radius:calc(var(--w,30px)*.11);background:var(--tile);box-shadow:0 calc(var(--w,30px)*.055) 0 var(--tile-side),0 calc(var(--w,30px)*.105) 0 var(--tile-back),0 calc(var(--w,30px)*.17) calc(var(--w,30px)*.2) rgb(0 0 0/.3);margin-bottom:calc(var(--w,30px)*.1)}
 
@@ -87,6 +103,7 @@ body:has(.res:not([hidden])) :is(.seats,.bar){opacity:0;pointer-events:none}
 .opt[aria-pressed=true]{color:var(--brass);background:var(--brass-soft)}
 @media (hover:hover){.opt:hover{color:var(--ink)}.opt[aria-pressed=true]:hover{color:var(--brass)}}
 .go{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}
+.big:disabled{opacity:.6;cursor:default}
 .big{min-height:52px;padding:0 42px;border-radius:99px;font-size:17px;font-weight:600;letter-spacing:.08em;text-indent:.08em;color:#241906;background:linear-gradient(178deg in oklab,var(--brass),var(--brass-2));box-shadow:inset 0 1px 0 oklch(1 0 0/.5);transition:scale .18s var(--e-out),background-color .18s}
 .lnk{min-height:44px;padding:0 16px;color:var(--ink-2);border-radius:99px}
 @media (hover:hover){.big:hover{background:var(--brass)}.lnk:hover{color:var(--ink)}}
@@ -112,7 +129,7 @@ body:has(.res:not([hidden])) :is(.seats,.bar){opacity:0;pointer-events:none}
 .pay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 34px;width:min(620px,100%)}
 .pay em{font-size:13px;font-style:normal;line-height:1.3;color:var(--ink-2);white-space:nowrap}
 .pay div{display:grid;align-content:start;justify-items:center;gap:5px;min-width:0}
-.pay span{font-size:13.5px;color:var(--ink-2)}
+.pay span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;color:var(--ink-2)}
 .pay b{font:500 21px/1.1 var(--mono);font-variant-numeric:tabular-nums}
 .pay i{font:400 13px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-3)}
 .pos{color:var(--good)}.neg,.lnk.neg{color:var(--bad)}
@@ -149,6 +166,9 @@ body:has(.res:not([hidden])) :is(.seats,.bar){opacity:0;pointer-events:none}
 .log td{padding:8px 0;border-top:1px solid var(--hair-2);font-size:14px}
 .log td:first-child,.log th:first-child{text-align:left;font-family:inherit;color:var(--ink-2)}
 .log tfoot td{font-size:16px;font-weight:600}
+.log.pts{table-layout:fixed}.log.pts th:first-child{width:26%}
+.log.pts :is(th,td)+:is(th,td){padding-left:8px}
+.log.pts th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ask{display:grid;justify-items:center;gap:6px;padding:4px 0 6px}.ask p{margin:0 0 18px;font-size:16px;color:var(--ink-2);text-align:center;text-wrap:balance}
 .empty{padding:26px 0 18px;text-align:center;color:var(--ink-2);font-size:15px}
 .fail{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:20px;padding:30px;text-align:center;background:#0f0e0c}
@@ -160,6 +180,11 @@ body:has(.res:not([hidden])) :is(.seats,.bar){opacity:0;pointer-events:none}
   .now{gap:9px}.now b{font-size:17px}
   .btn{padding:0 10px}
   .seat{height:28px;padding:0 11px;gap:7px}.seat b,.seat i{font-size:12.5px}
+  /* 三家並排：名字、分數疊成兩行，一塊最寬三分之一，長名字截掉 */
+  .seats.net .seat{display:grid;grid-template-columns:auto auto auto;justify-content:start;height:44px;column-gap:7px;row-gap:0;align-content:center;padding:0 12px 0 11px;max-width:calc((100vw - 28px)/3);line-height:1.25}
+  .seats.net .av{grid-row:1/3;margin:0;width:26px;height:26px;align-self:center}
+  .seats.net b{grid-column:2/4;overflow:hidden;text-overflow:ellipsis;line-height:1.3}.seats.net i{line-height:1.3}.seats.net .seat:not(.bot) i{grid-column:2/4}
+  .seats.net em{font-size:12px;line-height:1.4}.seats.net em span,.seats.net .seat.on::before{display:none}
   .res{gap:18px}.res h2{font-size:25px}.tot b{font-size:66px}
   .rh{--w:33px;gap:12px 10px}.rh div{max-width:calc((var(--w) + 2px)*9)}.rh .op{--w:28px}.rh .fl{--w:23px}
   .opt{min-height:44px;padding:0 12px}.start{padding-inline:14px}.start .opts{justify-content:center}
@@ -173,10 +198,16 @@ body:has(.res:not([hidden])) :is(.seats,.bar){opacity:0;pointer-events:none}
   .start{gap:16px}.start h1{font-size:44px}
   .pick{grid-auto-flow:column;gap:22px}
   .res{gap:12px;justify-content:safe center}.res h2{font-size:21px}.res h2 small{display:inline;margin-left:12px}.tot b{font-size:50px}.rh{--w:25px}.rh .op{--w:21px}.rh .fl{--w:18px}.tai li,.tai li b{font-size:14px;line-height:1.55}
+  /* 同一張牌有三種吃法：三組加「過」要塞得進螢幕。左邊那張別人打的牌每一組裡本來就有 */
+  .act:has(.set) .what{display:none}
+  .act .set{gap:2px;padding:0 8px}.act .set .t{--w:min(30px,calc((100vw - 164px)/9))!important}
+  .log.pts tfoot td{font-size:14px}
   .big{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+  /* 倒數線是資訊不是裝飾：不照走就沒人知道有時間 */
+  .act.timed::after{animation-duration:var(--dur,10s)!important}
   .call svg{animation:hold .9s steps(1,end) both!important}
   @keyframes hold{0%,99%{opacity:1}100%{opacity:0}}
 }

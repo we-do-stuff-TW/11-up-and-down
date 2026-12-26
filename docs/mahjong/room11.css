@@ -1,0 +1,486 @@
+/* ⚠️ 由 scripts/mahjong_pull.py 從 docs/index.html 抄出來，不要手改。麻將自己的差別寫在 lobby.css、chat.css */
+/* ================= 大廳 =================
+   身分不做成一個「面」，只是右上角幾行字加一條線——整頁只有中間那排牌位是亮的。 */
+body.in-lobby .app{display:none}
+.lobby{
+  position:fixed;inset:0;z-index:50;          /* 浮層是 60，所以規則／設定／帳號蓋得過大廳 */
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:34px clamp(18px,4vw,40px);
+  padding-bottom:calc(34px + env(safe-area-inset-bottom));
+  animation:lbIn .3s var(--e-out) both;
+  --foil:#C4A15A;
+}
+@keyframes lbIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.lobby{animation:none}}
+
+.lb-mark{position:absolute;top:30px;left:50%;translate:-50% 0;
+  display:flex;align-items:baseline;gap:13px;line-height:1}
+.lb-mark b{font-family:"Bodoni Moda",Georgia,serif;font-size:30px;font-weight:700;letter-spacing:.005em}
+.lb-mark u{text-decoration:none;font-size:9px;font-weight:600;letter-spacing:.36em;color:var(--ink-3);padding-left:.36em}
+
+/* ---- 身分：名字＋頭像 / 一條線 / 一行戰績 ---- */
+.lb-me{position:absolute;top:28px;right:32px;display:flex;flex-direction:column;align-items:flex-end;
+  gap:9px;padding:2px;min-width:210px;background:none;border:0;cursor:pointer}
+.lb-row{display:flex;align-items:center;gap:11px}
+.lb-nm{font-size:14px;font-weight:600;letter-spacing:.02em;line-height:1;color:var(--ink)}
+.lb-av{width:30px;height:30px;border-radius:99px;object-fit:cover;flex:none;
+  box-shadow:0 0 0 1px var(--hair),0 1px 3px rgba(0,0,0,.3)}
+.lb-hr{width:100%;height:1px;background:var(--hair);transition:background .24s var(--e-out)}
+.lb-stat{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;
+  font-size:10.5px;color:var(--ink-3);letter-spacing:.04em;transition:color .2s}
+.lb-stat b{color:var(--ink-2);font-weight:400}
+.lb-me:hover .lb-hr{background:var(--brass-soft)}
+.lb-me:hover .lb-stat{color:var(--ink-2)}
+.lb-me:hover .lb-stat b{color:var(--brass)}
+
+.lb-ask{margin:0 0 30px;font-family:"Bodoni Moda",Georgia,serif;font-size:clamp(30px,4.6vw,44px);
+  font-weight:600;letter-spacing:-.008em;text-align:center;line-height:1.08}
+
+/* ---- 房號：四張空牌位。真正收鍵盤的是底下那個看不見的 input，
+        IME、貼上、手機鍵盤才會全部正常。 ---- */
+.lb-code{display:flex;gap:11px;margin-bottom:24px;position:relative}
+.lb-code #lcIn{position:absolute;inset:0;width:100%;height:100%;opacity:0;
+  border:0;padding:0;background:none;color:transparent;caret-color:transparent;
+  font-size:16px;   /* 小於 16px 的話 iOS Safari 會自己放大整頁 */
+  cursor:pointer;z-index:2}
+.lb-cell{width:76px;height:106px;border-radius:9px;display:grid;place-items:center;position:relative;
+  font-family:"Bodoni Moda",Georgia,serif;font-size:42px;font-weight:600;color:var(--ink);
+  background:oklch(1 0 0/.038);
+  box-shadow:inset 0 0 0 1px var(--hair),inset 0 1px 0 var(--glass-lip);
+  transition:box-shadow .22s var(--e-out),background .22s var(--e-out),color .22s}
+.lb-cell::before{content:"";position:absolute;inset:4px;border-radius:5px;border:1px solid var(--hair-2)}
+.lb-cell.filled{color:var(--card-ink);
+  background:linear-gradient(158deg in oklab,#FDFAF3,var(--card) 46%,var(--card-2));
+  box-shadow:inset 0 0 0 1px rgba(26,23,20,.16),inset 0 1px 0 rgba(255,255,255,.9),var(--sh-1)}
+.lb-cell.filled::before{border:.5px solid var(--foil);opacity:.42}
+.lb-cell.on{box-shadow:inset 0 0 0 1px var(--brass),inset 0 1px 0 var(--glass-lip),0 0 0 3px oklch(.845 .128 84/.14)}
+.lb-cell.on::after{content:"";width:2px;height:44px;background:var(--brass);border-radius:2px;
+  animation:lbBlink 1.05s steps(1,end) infinite}
+@keyframes lbBlink{0%,50%{opacity:1}50.01%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.lb-cell.on::after{animation:none}}
+
+.lb-enter{padding:14px 34px;border-radius:99px;font-size:15px;font-weight:600;letter-spacing:.06em;
+  background:linear-gradient(178deg in oklab,var(--brass),var(--brass-2));color:#241906;
+  box-shadow:inset 0 1px 0 oklch(1 0 0/.5),0 2px 6px rgba(0,0,0,.3),0 14px 34px oklch(.845 .128 84/.24);
+  transition:transform .18s var(--e-out),box-shadow .22s,opacity .22s}
+.lb-enter:hover:not(:disabled){box-shadow:inset 0 1px 0 oklch(1 0 0/.5),0 2px 6px rgba(0,0,0,.3),0 18px 46px oklch(.845 .128 84/.36)}
+.lb-enter:active:not(:disabled){transform:scale(.96)}
+.lb-enter:disabled{opacity:.34;cursor:default;box-shadow:inset 0 1px 0 oklch(1 0 0/.4),0 1px 3px rgba(0,0,0,.24)}
+.lb-err{margin:14px 0 0;font-size:12.5px;color:var(--bad);text-align:center}
+
+.lb-or{display:flex;align-items:center;gap:14px;width:min(420px,100%);margin:40px 0 22px;
+  color:var(--ink-3);font-size:10px;letter-spacing:.2em}
+.lb-or i{flex:1;height:1px;background:var(--hair);display:block}
+/* 開一桌／一個人打不是註腳——放到跟標題同一個字族，只小一階 */
+.lb-alt{display:flex;gap:clamp(30px,5vw,60px);align-items:baseline}
+.lb-al{font-family:"Bodoni Moda",Georgia,serif;font-size:var(--lb-alt,32px);font-weight:600;
+  letter-spacing:.015em;line-height:1.1;color:var(--ink-2);padding:6px 2px 10px;position:relative;
+  background:none;border:0;cursor:pointer;transition:color .2s var(--e-out),opacity .2s}
+.lb-al::after{content:"";position:absolute;left:2px;right:2px;bottom:2px;height:1px;
+  background:var(--hair-2);transition:background .2s var(--e-out)}
+.lb-al:hover:not(:disabled){color:var(--ink)}
+.lb-al:hover:not(:disabled)::after{background:var(--brass)}
+.lb-al:active:not(:disabled){transform:scale(.985)}
+.lb-al:disabled{opacity:.4;cursor:default}
+
+.lb-ft{display:flex;gap:12px;align-items:center;color:var(--ink-3);font-size:11.5px;margin-top:34px}
+.lb-ft button{padding:6px 2px;background:none;border:0;color:inherit;cursor:pointer;
+  font:inherit;transition:color .18s}
+.lb-ft button:hover{color:var(--ink)}
+.lb-ft i{width:1px;height:10px;background:var(--hair);display:block}
+
+@media (max-width:760px){
+  .lobby{justify-content:flex-start;padding:18px 16px 26px}
+  .lb-mark{position:static;align-self:center;margin-bottom:2px}
+  .lb-me{position:static;order:9;width:100%;min-width:0;align-items:flex-start;margin-top:34px;gap:8px}
+  .lb-row{flex-direction:row-reverse}
+  .lb-ft{order:10;margin-top:16px}
+  .lb-ask{margin-top:auto}
+  .lb-code{gap:9px}
+  .lb-cell{width:64px;height:90px;font-size:34px}
+  .lb-cell.on::after{height:36px}
+  .lb-alt{gap:26px;justify-content:center}
+  .lb-al{font-size:var(--lb-alt-m,26px)}
+}
+
+/* ================= 開房頁 =================
+   開一桌之後、還沒發牌之前的那一頁。桌子不做木頭跟絨布，是一張線稿座位表：
+   橢圓上每個位子一道刻度，房號擺正中央，人進來就是多一個名牌。
+   設定＝同一張紙翻面，整頁變規則表。三案比較與定案理由在 design/room/README.md。 */
+body.in-room .app{display:none}
+.room{
+  position:fixed;inset:0;z-index:50;          /* 跟大廳同一層；浮層是 60，蓋得過 */
+  display:flex;flex-direction:column;
+  animation:lbIn .3s var(--e-out) both;
+}
+@media (prefers-reduced-motion:reduce){.room{animation:none}}
+
+.rm-top{display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:22px clamp(22px,2.6vw,36px) 0}
+.rm-mk{display:flex;align-items:baseline;gap:13px;line-height:1}
+.rm-mk b{font-family:"Bodoni Moda",Georgia,serif;font-size:23px;font-weight:700}
+.rm-mk u{text-decoration:none;font-size:8.5px;font-weight:600;letter-spacing:.34em;color:var(--ink-3)}
+.rm-right{display:flex;align-items:center;gap:10px}
+.rm-ghost{padding:6px 12px;border-radius:99px;font-size:12px;color:var(--ink-3);
+  transition:color .18s,background .18s}
+.rm-ghost:hover{color:var(--ink);background:oklch(1 0 0/.05)}
+.rm-id{display:flex;align-items:center;gap:10px;padding:4px 6px;border-radius:99px}
+.rm-id .nm{font-size:13px;color:var(--ink-2);transition:color .18s}
+.rm-id:hover .nm{color:var(--ink)}
+.rm-id img,.rm-id .disc{width:26px;height:26px;font-size:11px}
+/* 沒有照片就寫名字的第一個字 */
+.disc{display:grid;place-items:center;border-radius:99px;flex:none;
+  font-size:13px;font-weight:600;color:var(--ink-2);
+  background:linear-gradient(160deg in oklab,oklch(1 0 0/.10),oklch(1 0 0/.035));
+  box-shadow:inset 0 1px 0 var(--glass-lip),0 0 0 1px var(--hair)}
+
+.rm-body{flex:1;display:flex;min-height:0}
+
+/* ---- 座位表：一張線稿，不是一張擬真的桌子 ---- */
+.rm-plan{flex:1;position:relative;display:grid;place-items:center;min-width:0;padding:20px 40px 40px}
+.rm-dia{position:relative;width:min(680px,100%);height:434px}
+.rm-ring{position:absolute;inset:0;border-radius:50%;border:1px solid oklch(.845 .128 84/.30);
+  background:radial-gradient(78% 84% at 50% 46% in oklab,oklch(1 0 0/.028),transparent 72%)}
+.rm-ring::after{content:"";position:absolute;inset:9px;border-radius:50%;
+  border:1px solid oklch(.845 .128 84/.10)}
+/* 桌邊的刻度：每個位子在橢圓上都有一道 */
+.rm-tick{position:absolute;left:50%;top:50%;width:19px;height:1px;background:var(--foil-2);
+  opacity:.45;translate:calc(-50% + var(--x)) calc(-50% + var(--y));rotate:var(--r)}
+.rm-tick.open{background:var(--ink-3);opacity:.3}
+
+.rm-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;pointer-events:none}
+/* 小字用 ink-2 不用 ink-3：ink-3 在手機那塊比較亮的底上只有 3.35:1（要 4.5），
+   而「複製好了」就是靠這行字講的 */
+.rm-mid .cap{font-size:9.5px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:var(--ink-2)}
+.rm-code{font-family:"Bodoni Moda",Georgia,serif;font-size:84px;font-weight:600;line-height:1;
+  letter-spacing:.1em;text-indent:.1em;color:var(--ink)}
+/* 連線局的房號本身就是複製鈕（單人局那個數字是 span，不受影響）。
+   按下去當場縮一下，不等剪貼簿回話：.96＋壓暗 .72、按下 70ms、放開 180ms（CRAFT §5.2，同頁 .lb-enter 也是 .96） */
+button.rm-code{pointer-events:auto;padding:0;-webkit-tap-highlight-color:transparent;
+  transition:scale .18s var(--e-out),opacity .18s var(--e-out)}
+button.rm-code:active{scale:.96;opacity:.72;transition-duration:.07s}
+@media (prefers-reduced-motion:reduce){button.rm-code:active{scale:none}}
+.rm-copy{position:relative;pointer-events:auto;display:flex;align-items:center;gap:8px;font-size:11.5px;
+  color:var(--ink-2);padding:7px 13px;border-radius:99px;transition:color .18s,background .18s}
+/* 字小、鈕矮（31px），手指的熱區用透明的一層往上下撐到 40 以上，長相不變 */
+.rm-copy::before{content:"";position:absolute;inset:-5px 0}
+.rm-copy:hover{background:oklch(1 0 0/.05);color:var(--ink)}
+.rm-copy i{width:3px;height:3px;border-radius:99px;background:var(--foil-2);display:block;flex:none}
+/* 一個人打：中央那個數字是這一桌會打幾局，底下一行說明它是什麼 */
+.rm-midn{font-size:11.5px;color:var(--ink-3);letter-spacing:.02em}
+
+/* 坐了人的位子：一個頭像加兩行字，不做框 */
+.rm-p,.rm-slot{position:absolute;left:50%;top:50%;
+  translate:calc(-50% + var(--x)) calc(-50% + var(--y));
+  display:flex;align-items:center;gap:10px;white-space:nowrap}
+.rm-p.l,.rm-slot.l{flex-direction:row-reverse}
+.rm-p.l .t,.rm-slot.l .t{text-align:right}
+.rm-p .t,.rm-slot .t{display:flex;flex-direction:column;gap:4px;line-height:1}
+.rm-p .t b{font-size:15px;font-weight:600;letter-spacing:.01em}
+.rm-p .t span{font-size:10px;letter-spacing:.14em;color:var(--ink-3)}
+.rm-p.is-me .t b{color:var(--brass)}
+.rm-p img,.rm-p .disc{width:36px;height:36px;border-radius:99px;object-fit:cover;flex:none;
+  box-shadow:0 0 0 1px var(--hair),0 1px 3px rgba(0,0,0,.3)}
+.rm-kick{opacity:0;font-size:10px;color:var(--ink-3);padding:3px 6px;border-radius:8px;
+  margin-left:7px;transition:opacity .18s,color .18s,background .18s}
+.rm-p:hover .rm-kick{opacity:1}
+.rm-kick:hover{color:var(--bad);background:oklch(1 0 0/.05)}
+/* 空位：虛線的頭像圈，滑上去（房主）才變成放 AI */
+.rm-slot{opacity:.9;transition:opacity .2s}
+.rm-slot .ph{width:36px;height:36px;border-radius:99px;flex:none;
+  border:1px dashed oklch(.90 .02 92/.20)}
+.rm-slot .t b{font-size:13px;font-weight:400;letter-spacing:.14em;color:var(--ink-3)}
+.rm-slot .t>span{font-size:10px;letter-spacing:.1em;color:var(--ink-3);position:relative}
+.rm-slot .ai{position:absolute;left:0;opacity:0;color:var(--foil-2);transition:opacity .18s}
+.rm-slot.l .ai{left:auto;right:0}
+.rm-slot .wait{transition:opacity .18s}
+.rm-slot:hover{opacity:1}
+.rm-slot:hover .t b{color:var(--ink-2)}
+button.rm-slot:hover .wait{opacity:0}
+button.rm-slot:hover .ai{opacity:1}
+
+
+/* ---- 右欄：印出來的規則 ---- */
+.rm-sheet{width:376px;flex:none;border-left:1px solid var(--hair);
+  padding:26px 34px;display:flex;flex-direction:column;overflow-y:auto}
+.rm-hd{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:2px}
+.rm-hd h2{font-family:"Bodoni Moda",Georgia,serif;font-size:23px;font-weight:600;letter-spacing:-.005em}
+.rm-lnk{font-size:12px;color:var(--ink-3);padding:6px 2px;position:relative;transition:color .18s}
+.rm-lnk::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:1px;
+  background:var(--hair);transition:background .18s}
+.rm-lnk:hover{color:var(--ink)}
+.rm-lnk:hover::after{background:var(--brass)}
+.rm-by{font-size:10px;letter-spacing:.16em;color:var(--ink-3)}
+.rm-sect{margin-bottom:16px}
+.rm-sect>.cap,.rm-ebd .cap{display:block;margin-bottom:6px;font-size:9.5px;font-weight:600;
+  letter-spacing:.26em;text-transform:uppercase;color:var(--ink-3)}
+.rm-r{display:flex;align-items:baseline;padding:7px 0}
+.rm-r .k{font-size:12.5px;color:var(--ink-3);flex:none}
+.rm-r .d{flex:1;margin:0 9px;border-bottom:1px dotted oklch(.90 .02 92/.26);translate:0 -4px}
+.rm-r .v{font-size:13px;color:var(--ink);flex:none}
+.rm-tot{margin:auto 0 0;padding-top:18px;border-top:1px solid var(--hair);
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  font-size:12px;color:var(--ink-3)}
+.rm-tot b{font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:500;color:var(--ink-2);
+  font-variant-numeric:tabular-nums}
+/* 整頁唯一的高對比 CTA */
+.rm-go{display:block;width:100%;margin-top:16px;text-align:center;
+  padding:14px 28px;border-radius:99px;font-size:15px;font-weight:600;letter-spacing:.06em;
+  background:linear-gradient(178deg in oklab,var(--brass),var(--brass-2));color:#241906;
+  box-shadow:inset 0 1px 0 oklch(1 0 0/.5),0 2px 6px rgba(0,0,0,.3),0 14px 34px oklch(.845 .128 84/.22);
+  transition:transform .18s var(--e-out),box-shadow .22s}
+.rm-go:hover:not(:disabled){box-shadow:inset 0 1px 0 oklch(1 0 0/.5),0 2px 6px rgba(0,0,0,.3),0 18px 46px oklch(.845 .128 84/.34)}
+.rm-go:active:not(:disabled){transform:scale(.985)}
+.rm-go:disabled{opacity:.34;cursor:default;box-shadow:inset 0 1px 0 oklch(1 0 0/.4),0 1px 3px rgba(0,0,0,.24)}
+.rm-note{margin:11px 0 0;font-size:11px;color:var(--ink-3);text-align:center;letter-spacing:.03em}
+.rm-err{margin:11px 0 0;font-size:12px;color:var(--bad);text-align:center}
+.rm-waitfor{margin-top:16px;font-size:13px;color:var(--ink-2);text-align:center;line-height:1.5}
+.rm-waitfor i{display:inline-block;width:5px;height:5px;border-radius:99px;background:var(--brass);
+  margin-right:8px;vertical-align:2px;animation:rmPulse 2.4s ease-in-out infinite}
+@keyframes rmPulse{0%,100%{opacity:.35}50%{opacity:1;box-shadow:0 0 0 4px oklch(.845 .128 84/.10)}}
+@media (prefers-reduced-motion:reduce){.rm-waitfor i{animation:none;opacity:.8}}
+
+/* ---- 設定：從「設定」那兩個字底下長出來的側窗 ----
+   前一版是整頁換掉：座位表消失，八個規則分兩欄攤在整個螢幕上，中間一大片空白——
+   選項不多，攤得太開反而更難選。現在收成一個貼在右欄原位的視窗，
+   高度只取內容所需（撐滿就又變成一頁了），左邊的座位表一格也沒被蓋到：
+   牌數與局數本來就是「幾個人」算出來的，改規則時看得到誰在座。
+   三案比較與取捨寫在 design/rules/README.md。 */
+.rm-scrim{position:fixed;inset:0;z-index:4}          /* 點視窗外面＝完成 */
+.rm-edit{
+  position:fixed;top:74px;right:20px;z-index:5;      /* 錨在右欄那顆「設定」底下 */
+  /* 小筆電／分割視窗（760–1000）會吃到座位表右邊一點，但點外面就收掉；
+     寬度保底是為了不讓視窗自己溢出畫面 */
+  width:min(436px,calc(100vw - 40px));max-height:calc(100dvh - 96px);
+  display:flex;flex-direction:column;border-radius:18px;
+  background:linear-gradient(178deg in oklab,
+    color-mix(in oklab,var(--felt) 91%,oklch(1 0 0)),
+    color-mix(in oklab,var(--felt) 97%,oklch(1 0 0)));
+  box-shadow:inset 0 1px 0 var(--glass-lip),0 0 0 1px var(--hair),
+    0 2px 6px rgba(0,0,0,.30),0 36px 80px rgba(0,0,0,.52);
+  transform-origin:100% 0;animation:rmPop .24s var(--e-out) both}
+@keyframes rmPop{from{opacity:0;transform:scale(.965) translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rm-edit{animation:none}}
+/* 視窗開著的時候：桌子退一階但看得見，被視窗頂掉的那一欄整條退場——
+   留個半透明的話，視窗底下會透出半顆銅色的開始鈕 */
+.rm-plan,.rm-sheet{transition:opacity .3s var(--e-out)}
+body.rm-set .rm-plan{opacity:.72}
+body.rm-set .rm-sheet{opacity:0;pointer-events:none}
+
+.rm-ehd{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+  padding:20px 24px 13px;border-bottom:1px solid var(--hair)}
+.rm-ehd h2{font-family:"Bodoni Moda",Georgia,serif;font-size:23px;font-weight:600;letter-spacing:-.005em}
+.rm-done{padding:9px 22px;border-radius:99px;font-size:12.5px;color:var(--ink);
+  background:var(--glass);box-shadow:inset 0 1px 0 var(--glass-lip),0 0 0 1px var(--hair)}
+.rm-done:hover{background:oklch(.98 .012 92/.13)}
+.rm-ebd{overflow:auto;padding:2px 24px 6px}
+.rm-ebd .cap{margin:15px 0 0}
+.rm-f{display:flex;align-items:baseline;gap:14px;padding:10px 0;border-bottom:1px solid var(--hair-2)}
+/* 標籤靠右切齊：選項的左界因此是一條直線，八排一眼掃得完 */
+.rm-f>label{width:72px;flex:none;text-align:right;font-size:12.5px;color:var(--ink-3)}
+.rm-f.last{border-bottom:0}
+.rm-pick{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 3px;flex:1}
+/* 分數例子跟右欄唯讀那份同一種排法（leader dots），只是收小一號 */
+.rm-egs{padding:8px 0 2px}
+.rm-egs .rm-r{padding:4px 0}
+.rm-egs .rm-r .k{font-size:11.5px}
+.rm-egs .rm-r .v{font-family:"IBM Plex Mono",monospace;font-size:12px;font-variant-numeric:tabular-nums}
+/* 選項不做膠囊也不做框：選中的那個下面一條銅線 */
+.rm-ch{font-size:13.5px;color:var(--ink-3);padding:4px 6px;position:relative;transition:color .18s}
+.rm-ch::after{content:"";position:absolute;left:6px;right:6px;bottom:1px;height:1px;
+  background:transparent;transition:background .18s}
+.rm-ch:hover{color:var(--ink-2)}
+.rm-ch[aria-pressed="true"]{color:var(--ink)}
+.rm-ch[aria-pressed="true"]::after{background:var(--brass)}
+.rm-sep{color:var(--hair);font-size:11px;user-select:none}
+.rm-eft{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+  padding:14px 24px 18px;border-top:1px solid var(--hair)}
+.rm-nums{display:flex;gap:26px}
+.rm-nums .k{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);margin-bottom:4px}
+.rm-nums .v{font-family:"IBM Plex Mono",monospace;font-size:20px;font-weight:500;line-height:1;
+  font-variant-numeric:tabular-nums}
+.rm-emeta{font-size:11px;color:var(--ink-3);letter-spacing:.04em}
+
+@media (max-width:760px){
+  .rm-top{padding:14px 16px 0}
+  .rm-id .nm{display:none}
+  .rm-body{flex-direction:column;overflow:auto}
+  .rm-plan{flex:none;padding:38px 16px 0;place-items:start center}   /* 上緣要留給最上面那個人的名牌 */
+  .rm-dia{width:246px;height:230px}
+  .rm-ring::after{inset:7px}
+  .rm-tick{width:14px}
+  .rm-mid{gap:7px}
+  .rm-code{font-size:46px}
+  .rm-copy{font-size:11px;padding:5px 10px}
+  /* 手機上鈕只有 26.5 高，撐到 44.5。往上只撐 6：跟房號那顆只隔 7，再多就壓到它 */
+  .rm-copy::before{inset:-6px 0 -12px}
+  .rm-p,.rm-p.l,.rm-slot,.rm-slot.l{flex-direction:column;gap:6px;text-align:center}
+  .rm-p.l .t,.rm-slot.l .t{text-align:center}
+  .rm-p .t,.rm-slot .t{gap:3px}
+  .rm-p .t b{font-size:12.5px}
+  .rm-p .t span{font-size:9px;letter-spacing:.1em}
+  .rm-p img,.rm-p .disc,.rm-slot .ph{width:30px;height:30px}
+  .rm-slot .t b{font-size:11px}
+  .rm-slot .ai,.rm-slot.l .ai{left:50%;right:auto;translate:-50% 0}
+  .rm-sheet{width:auto;border-left:0;border-top:1px solid var(--hair);margin-top:16px;
+    padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .rm-hd h2{font-size:20px}
+  .rm-sect{margin-bottom:12px}
+  .rm-tot{margin-top:14px}
+  .rm-go{position:sticky;bottom:10px;z-index:3}
+  /* 右欄在手機上本來就在畫面下方，視窗就從那裡升起來、貼著底邊 */
+  .rm-edit{top:auto;right:0;left:0;bottom:0;width:auto;max-height:88dvh;
+    border-radius:20px 20px 0 0;transform-origin:50% 100%;animation:rmUp .28s var(--e-out) both}
+  @keyframes rmUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+  .rm-edit::before{content:"";position:absolute;left:50%;top:8px;translate:-50% 0;
+    width:36px;height:4px;border-radius:99px;background:var(--hair)}
+  .rm-ehd{padding:20px 18px 12px}
+  .rm-ebd{padding:2px 18px 6px}
+  .rm-f{gap:12px}
+  .rm-f>label{width:66px}
+  .rm-eft{padding:12px 18px calc(14px + env(safe-area-inset-bottom))}
+}
+
+.ch[hidden],.ch-cap[hidden],.ch-btn[hidden],.ch-bar[hidden],.ch-sheet[hidden]{display:none !important}
+.ch{position:relative;display:flex;flex-direction:column;min-height:0;border-top:1px solid var(--hair)}
+.ch-hd{font-size:1em;letter-spacing:.17em;text-transform:uppercase;color:var(--ink-3);font-weight:500;padding:1.3em 1.6em 0;flex:none}
+.ch-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:1.4em 1.6em .9em;
+  scrollbar-width:thin;scrollbar-color:oklch(.90 .02 92 / .16) transparent;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 1.4em);mask-image:linear-gradient(to bottom,transparent,#000 1.4em)}
+/* ⚠️ 不用 justify-content:flex-end 把話推到底：舊的話會捲不回去（電腦樣品驗收員抓到的），改成裡面那層 margin-top:auto */
+.ch-inner{margin-top:auto;display:flex;flex-direction:column;gap:.35em}
+/* 名字：一串的第一個泡泡上面一次；名字最長 10 個字，放得下，不截 */
+.ch-who{font-size:1.25em;line-height:1.4;color:var(--ink-3);margin:.55em 0 .05em .85em}
+.ch-inner>.ch-who:first-child{margin-top:0}
+.ch-m{align-self:flex-start;max-width:84%;padding:.4em .75em .45em;border-radius:1.05em;background:var(--glass);
+  font-size:1.5em;line-height:1.55;color:var(--ink-2);overflow-wrap:anywhere}
+/* 自己的底比別人的亮一階。⚠️ 樣品第二輪是 .17：開房頁的灰底上 ink-2 只剩 4.42，降到 .13 */
+.ch-m.me{align-self:flex-end;background:oklch(.98 .012 92 / .13)}
+.ch-m.me+.ch-m:not(.me),.ch-m:not(.me)+.ch-m.me,.ch-fail+.ch-m:not(.me),.ch-fail+.ch-who{margin-top:.45em}
+/* 沒送出去：照揪起來聊天室那一套——泡泡變淡，底下一行字，點那行重送；重送中改字不消失，送到了才整行拿掉。
+   「變淡」不用整顆 opacity（揪起來是 .55）：這裡的底更暗，字只剩 2.5–2.8。改成拿掉泡泡的底、字退成名字那個灰（≥5）。
+   點得到的範圍撐到 40px 高，往上下借位置，不推開泡泡 */
+.ch-m.me.bad{background:transparent;color:var(--ink-3)}
+.ch-fail{position:relative;z-index:1;align-self:flex-end;font-size:1.2em;font-weight:600;line-height:1.4;color:var(--bad);
+  padding:1em .2em 1em 1.2em;margin:-.75em 0 -1em}
+.ch-fail:hover{text-decoration:underline;text-underline-offset:.2em}
+.ch-fail[aria-disabled="true"]{cursor:default;text-decoration:none}
+.ch-fail:focus-visible{outline:2px solid var(--brass);outline-offset:-6px;border-radius:6px}
+/* 打字框：頂列 .btn 那種膠囊 */
+.ch-in{flex:none;display:flex;align-items:center;padding:.6em 1.6em 1.4em;cursor:text}
+.ch-box{flex:1;min-width:0;display:flex;align-items:center;gap:.4em;height:4.4em;padding:0 .2em 0 1.4em;
+  border:1px solid var(--hair);border-radius:99px;transition:border-color .15s}
+.ch-box:focus-within{border-color:oklch(.845 .128 84 / .75)}
+.ch-box input{all:unset;flex:1;min-width:0;height:2.7em;font-size:1.5em;line-height:1.2;color:var(--ink)}
+/* iPad 橫放的牌局、直放的開房頁也走右欄這一份：字是 1.5em×10px＝15px，iOS Safari 碰到小於 16 的打字框會放大整頁（驗收員抓到）。
+   只在觸控的裝置拉到 16：滑鼠的電腦照樣品 15 */
+@media (pointer:coarse){ .ch-box input{font-size:max(16px, 1.5em)} }
+.ch-box input::placeholder,.ch-fld input::placeholder{color:var(--ink-3);opacity:1}
+.ch-send{font-size:1.4em;font-weight:600;color:var(--brass);height:3em;line-height:3em;padding:0 .75em;border-radius:99px;flex:none;
+  visibility:hidden;opacity:0;transition:opacity .12s ease,visibility 0s .12s}
+.ch-box.has .ch-send,.ch-fld.has .ch-send{visibility:visible;opacity:1;transition:opacity .15s ease,visibility 0s}
+.ch-send:hover{background:var(--brass-soft)}
+.ch-send:focus-visible{outline:2px solid var(--brass);outline-offset:-4px}
+/* 跳到最新：照揪起來聊天室 9 月他挑的那顆（不在最底下時出現；那段時間別人講的句數掛在鈕上，回到底歸零） */
+.ch-jump{position:absolute;right:1.6em;bottom:6.8em;width:4em;height:4em;padding:0;border-radius:50%;
+  display:grid;place-items:center;background:var(--felt-deep);border:1px solid var(--glass-edge);box-shadow:var(--sh-glass);color:var(--ink-2);
+  opacity:0;visibility:hidden;transform:translateY(.4em);transition:opacity .12s ease,transform .12s ease,visibility 0s .12s}
+.ch-jump.on{opacity:1;visibility:visible;transform:none;transition:opacity .14s ease,transform .2s var(--e-out),visibility 0s}
+.ch-jump:hover{color:var(--ink);border-color:var(--glass-lip)}
+.ch-jump:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.ch-jump svg{width:1.8em;height:1.8em}
+.ch-n{position:absolute;top:-.6em;right:-.6em;min-width:2em;height:2em;padding:0 .55em;border-radius:1em;
+  background:var(--brass);color:oklch(.22 .04 84);font-size:1.1em;font-weight:700;line-height:2em;text-align:center;font-variant-numeric:tabular-nums}
+.ch-n:empty{display:none}
+
+.rm-part,.rm-rules{display:contents}
+@media (min-width:761px){
+  .rm-sheet.has-chat{overflow:hidden}
+  .rm-sheet.has-chat .rm-rules{display:block;flex:1 1 0;min-height:0;overflow-y:auto;margin-right:-14px;padding-right:14px;
+    scrollbar-width:thin;scrollbar-color:oklch(.90 .02 92 / .16) transparent;
+    -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent)}
+  .rm-sheet .ch{flex:1 1 0;font-size:10px}
+  .rm-sheet.has-chat .rm-tot{margin-top:0}
+  /* 段落標題照它自己的 .cap（叫墩／牌／計分那幾個） */
+  .rm-sheet .ch-hd{padding:16px 0 0;font-size:9.5px;font-weight:600;letter-spacing:.26em}
+  .rm-sheet .ch-list{padding:1.4em 0 .9em}
+  .rm-sheet .ch-in{padding:.6em 0 1.4em}
+  .rm-sheet .ch-jump{right:0}
+}
+@media (max-width:760px){ .rm-sheet .ch{display:none} }
+
+/* ---- 手機：桌角字幕。最近兩句留在「輪到你出牌」上面，新的一句亮一階、舊的再退一階（換字色不用透明度，對比才保得住）。
+   整體比「輪到你出牌」（15px、ink）低一級：那句才是這一屏的焦點。一句只一行：能兩行的話最壞四行高，會蓋到桌上剛出的牌 ---- */
+/* z-index 6：平面的檯面那一塊（.center）是 z-index 5、一路撐到狀態列，字幕剛好在它的框裡——4 的話整條字幕點不到（chat_test 抓到的） */
+.ch-cap{position:absolute;z-index:6;isolation:isolate;left:16px;right:68px;display:none;flex-direction:column;justify-content:flex-end;gap:2px;min-height:44px;
+  cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ch-cap:empty{display:none !important}
+/* 人多時桌上的牌排到這一帶：字底下墊一層桌色的暗底（蓋住牌的下緣，字一定看得清），從字幕頂上 12px 淡進來、墊到狀態列的線。
+   只在放不下兩行時墊（chatFree()）；4 人桌那裡本來就空著，不墊——樣品第一版每一桌都墊，驗收員抓到「一次換兩個旋鈕」 */
+.ch-cap.pad::before{content:"";position:absolute;z-index:-1;left:-16px;right:-68px;bottom:-4px;height:62px;pointer-events:none;
+  background:linear-gradient(to bottom,transparent,color-mix(in oklab,var(--felt-deep) 86%,transparent) 12px)}
+.ch-l{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:14px;line-height:22px;color:var(--ink-3);white-space:nowrap;
+  text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.55)}
+.ch-l b{flex:none;font-weight:600;color:var(--ink-3)}
+.ch-l span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ch-l.new span,.ch-l.new b{color:var(--ink-2)}
+.ch-l.me b{color:var(--brass)}
+/* 沒送出去：那句退成名字的灰，後面掛紅字；沒重送成功之前一直釘在字幕最下面（字幕只有兩行，照時間排兩句後就被擠掉） */
+.ch-l.bad span{color:var(--ink-3)}
+.ch-l i{flex:none;font-style:normal;color:var(--bad);font-weight:600}
+.ch-cap:focus-visible{outline:2px solid var(--brass);outline-offset:2px;border-radius:6px}
+/* 打字鈕在字幕那條的右端、跟字幕底對齊：手牌都在狀態列下面，這裡永遠碰不到
+   （樣品第一版放左下角，平面手牌最底那排滿 4 張時會蓋到第一張）。底照立體模式狀態列 .btn，不加毛玻璃 */
+.ch-btn{position:absolute;z-index:6;right:12px;width:44px;height:44px;padding:0;border-radius:50%;display:none;place-items:center;
+  background:color-mix(in oklab,var(--felt-deep) 48%,oklch(.10 0 0 / .66));border:1px solid var(--hair);color:var(--ink-2)}
+.ch-btn svg{width:20px;height:20px}
+.ch-btn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+/* ---- 手機開房頁：字幕和打字框一直在最下面，底下墊一塊跟頁面同色的底；內容底下多留 148，捲到底時「開始」整顆在它上面 ---- */
+/* 底色就是頁面的地（body 的 --felt-deep；開房頁還沒開打，是石板灰）。量過樣品截圖：頁面兩側 21,24,26 跟它接得上，正中間那團光亮一點 */
+.ch-bar{display:none;--ch-ground:var(--felt-deep)}
+@media (max-width:760px){
+  .ch-bar{display:block;position:absolute;left:0;right:0;bottom:0;height:calc(140px + env(safe-area-inset-bottom));z-index:4;pointer-events:none;
+    background:linear-gradient(to top,var(--ch-ground) 0,var(--ch-ground) calc(116px + env(safe-area-inset-bottom)),transparent 100%)}
+  .ch-bar>*{pointer-events:auto}
+  .ch-bar .ch-cap{display:flex;left:16px;right:16px;bottom:calc(64px + env(safe-area-inset-bottom))}
+  /* 墊在右欄裡面、不墊在外面那層：右欄會裁掉自己的陰影（overflow），墊在外面的話「開始」的光暈在右欄底緣被一刀切掉，以前那條線在螢幕最底看不到（驗收員抓到） */
+  .room.has-chat .rm-sheet{padding-bottom:calc(18px + 148px + env(safe-area-inset-bottom))}
+}
+.ch-fake{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));height:44px;border-radius:22px;padding:0 18px;
+  display:flex;align-items:center;font-size:16px;color:var(--ink-3);border:1px solid var(--hair);cursor:text;text-align:left}
+.ch-fake:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+/* ---- 手機：點開之後。畫面壓暗，紀錄用電腦版那套泡泡，打字框貼著鍵盤。
+   位置都從「看得到的那一塊」（visualViewport）的底往上算：鍵盤出來時那一塊變矮，打字框就落在鍵盤上面（chatLayout()） ---- */
+.ch-sheet{position:fixed;left:0;right:0;top:0;height:100%;z-index:70;color:var(--ink)}
+.ch-dim{position:absolute;inset:0;background:rgba(0,0,0,.38)}
+.ch-hist{position:absolute;left:10px;right:10px;display:flex;flex-direction:column;min-height:0;border-radius:18px;font-size:10px;
+  background:var(--felt-deep);border:1px solid var(--glass-edge);box-shadow:var(--sh-glass)}
+.ch-hist.none{display:none}
+.ch-hist .ch-list{flex:1 1 auto;padding:14px 12px 10px;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 14px);mask-image:linear-gradient(to bottom,transparent,#000 14px)}
+.ch-hist .ch-inner{gap:3.5px}
+.ch-hist .ch-who{font-size:12.5px;margin:5.5px 0 .5px 8.5px}
+.ch-hist .ch-m{padding:6px 11px 7px;border-radius:16px;font-size:15px}
+.ch-hist .ch-m.me+.ch-m:not(.me),.ch-hist .ch-m:not(.me)+.ch-m.me,.ch-hist .ch-fail+.ch-m:not(.me),.ch-hist .ch-fail+.ch-who{margin-top:4.5px}
+/* 點得到的範圍撐到 44px 高（字 12px＋上下各 14） */
+.ch-hist .ch-fail{font-size:12px;padding:14px 2px 14px 12px;margin:-11px 0 -13px}
+.ch-hist .ch-jump{right:10px;bottom:10px;width:44px;height:44px;transform:translateY(4px)}
+.ch-hist .ch-jump.on{transform:none}
+.ch-hist .ch-jump svg{width:18px;height:18px}
+.ch-hist .ch-n,.ch-btn .ch-n{top:-6px;right:-6px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:12px;line-height:20px}
+/* 打字時輪到你：鍵盤蓋住了手牌和狀態列，把狀態列那句搬到打字框上面，點它收鍵盤。
+   ⚠️ 不能只靠字的陰影浮在壓暗的桌上：底下剛好是牌的話只剩 2.6（樣品 contrast4 量的），所以墊打字框那個底、做成一顆膠囊 */
+.ch-turn{position:absolute;left:50%;transform:translateX(-50%);height:44px;padding:0 20px;border-radius:22px;display:none;align-items:center;justify-content:center;
+  white-space:nowrap;font-size:15px;color:var(--ink);background:var(--felt-deep);border:1px solid var(--glass-edge)}
+.ch-turn.on{display:flex}
+.ch-turn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.ch-turn b{color:var(--brass);font-weight:600}
+.ch-fld{position:absolute;left:10px;right:10px;height:46px;display:flex;align-items:center;gap:4px;padding:0 1px 0 18px;border-radius:23px;
+  background:var(--felt-deep);border:1px solid var(--glass-edge);transition:border-color .15s;cursor:text}
+.ch-fld:focus-within{border-color:oklch(.845 .128 84 / .75)}
+/* 16px：iPhone 的 Safari 碰到小於 16 的打字框，點下去會把整頁放大 */
+.ch-fld input{all:unset;flex:1;min-width:0;height:44px;font-size:16px;line-height:1.2;color:var(--ink)}
+.ch-fld .ch-send{height:44px;line-height:44px;padding:0 14px;border-radius:22px;font-size:15px}
